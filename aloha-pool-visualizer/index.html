@@ -350,10 +350,38 @@ function PoolVisualizer() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      setPhoto(reader.result);
-      setRefPoints([]);
-      setScale(null);
-      setRefFeetInput("");
+      // Normalize every upload to a standard JPEG, regardless of the source
+      // format (iPhones default to HEIC, which Gemini's API rejects). This
+      // also caps the resolution to keep payload size reasonable.
+      const img = new window.Image();
+      img.onload = () => {
+        const maxDim = 1600;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        const normalized = canvas.toDataURL("image/jpeg", 0.9);
+
+        setPhoto(normalized);
+        setRefPoints([]);
+        setScale(null);
+        setRefFeetInput("");
+      };
+      img.onerror = () => {
+        // Fall back to the raw upload if normalization fails for some reason
+        setPhoto(reader.result);
+        setRefPoints([]);
+        setScale(null);
+        setRefFeetInput("");
+      };
+      img.src = reader.result;
     };
     reader.readAsDataURL(file);
   }
