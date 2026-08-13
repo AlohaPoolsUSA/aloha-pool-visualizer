@@ -1,0 +1,74 @@
+// Netlify serverless function.
+// Runs on Netlify's servers, never in the customer's browser, so the
+// Gemini API key set below is never exposed to anyone visiting the site.
+//
+// The frontend calls this function at /.netlify/functions/generate-image
+// instead of calling Google directly. This function adds the API key
+// (read from an environment variable, never hardcoded) and forwards the
+// request to Gemini, then returns the result back to the frontend.
+
+exports.handler = async function (event) {
+  // Only accept POST requests.
+  if (event.httpMethod !== "POST") {
+    return { statusCode: 405, body: JSON.stringify({ error: "Method not allowed" }) };
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return {
+      statusCode: 500,
+      body: JSON.stringify({ error: "Server is missing GEMINI_API_KEY. Set it in Netlify's environment variables." }),
+    };
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(event.body);
+  } catch (e) {
+    return { statusCode: 400, body: JSON.stringify({ error: "Invalid request body" }) };
+  }
+
+  const { prompt, mimeType, base64Data } = payload;
+  if (!prompt || !mimeType || !base64Data) {
+    return { statusCode: 400, body: JSON.stringify({ error: "Missing prompt, mimeType, or base64Data" }) };
+  }
+
+  try {
+    const res = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64Data } }] }],
+          generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
+        }),
+      }
+    );
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      return {
+        statusCode: res.status,
+        body: JSON.stringify({ error: `Gemini API error: ${data?.error?.message || res.statusText}` }),
+      };
+    }
+
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const imgPart = parts.find((p) => p.inlineData || p.inline_data);
+    const inline = imgPart?.inlineData || imgPart?.inline_data;
+
+    if (!inline?.data) {
+      return { statusCode: 502, body: JSON.stringify({ error: "Gemini responded but did not return an image." }) };
+    }
+
+    const mt = inline.mimeType || inline.mime_type || "image/png";
+    return {
+      statusCode: 200,
+      body: JSON.stringify({ image: `data:${mt};base64,${inline.data}` }),
+    };
+  } catch (err) {
+    return { statusCode: 500, body: JSON.stringify({ error: err.message || "Unexpected server error" }) };
+  }
+};

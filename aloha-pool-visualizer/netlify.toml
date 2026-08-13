@@ -1,0 +1,10 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Long-running AI image calls need more time than Netlify's default limit.
+[functions."generate-image"]
+  timeout = 26
