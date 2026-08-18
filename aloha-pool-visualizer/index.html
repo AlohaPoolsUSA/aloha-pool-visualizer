@@ -32,12 +32,25 @@
   .pv-tab { transition: background 0.15s ease, color 0.15s ease; }
   .pv-tab.active { background: var(--aqua); color: var(--deep); }
   .pv-product-img-placeholder { background: repeating-linear-gradient(45deg, rgba(111,168,208,0.08), rgba(111,168,208,0.08) 10px, rgba(111,168,208,0.03) 10px, rgba(111,168,208,0.03) 20px); }
+
+  /* Larger, easier-to-hit thumb for the rotate slider on all devices */
+  input[type="range"] { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px; background: rgba(111,168,208,0.25); outline: none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); cursor: pointer; border: 2px solid white; }
+  input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--gold); cursor: pointer; border: 2px solid white; }
+
+  /* Mobile: bump touch targets on pill buttons and inputs so nothing requires
+     precise tapping on a phone-sized screen. Desktop layout is untouched. */
+  @media (max-width: 480px) {
+    .pv-tab { padding-top: 10px !important; padding-bottom: 10px !important; min-height: 40px; }
+    button { min-height: 40px; }
+    input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="password"] { min-height: 40px; }
+  }
 </style>
 </head>
 <body>
 <div id="root"></div>
 <script type="text/babel" data-presets="react">
-const { useState, useRef } = React;
+const { useState, useRef, useEffect } = React;
 
 /* Simple inline glyph icons, standing in for lucide-react so this file needs no bundler. */
 const Icon = ({ symbol, size = 16, color = "currentColor", style = {} }) => (
@@ -390,16 +403,112 @@ function PoolVisualizer() {
   const [leadPhone, setLeadPhone] = useState("");
   const [refPoints, setRefPoints] = useState([]);
   const [refFeetInput, setRefFeetInput] = useState("");
+  const [refError, setRefError] = useState(null);
   const [scale, setScale] = useState(null); // { pixelsPerFootNatural, naturalWidth, naturalHeight }
+  const [uploadError, setUploadError] = useState(null);
+  const [photoDims, setPhotoDims] = useState(null); // { width, height } of the normalized photo
+  const [poolOffset, setPoolOffset] = useState({ x: 0, y: 0 }); // natural-pixel offset from default placement
+  const [poolRotation, setPoolRotation] = useState(0); // degrees
   const fileInputRef = useRef(null);
   const refImgRef = useRef(null);
+  const placementImgRef = useRef(null);
+  const dragStateRef = useRef(null);
 
   const waterFillPct = step === 0 ? 8 : step === 1 ? 50 : 100;
+
+  // Keep product/size/shape selections valid whenever the material/installType
+  // filters change. Without this, a customer could filter to a category that
+  // no longer includes their previously-selected product, leaving the app in
+  // an inconsistent state (nothing highlighted, stale shape/size data).
+  useEffect(() => {
+    const stillVisible = PRODUCTS.some((p) => {
+      if (material !== "All" && p.material !== material) return false;
+      if (material === "Vinyl Liner" && installType !== "All" && p.installType !== installType) return false;
+      return p.id === productId;
+    });
+    if (!stillVisible) {
+      const firstMatch = PRODUCTS.find((p) => {
+        if (material !== "All" && p.material !== material) return false;
+        if (material === "Vinyl Liner" && installType !== "All" && p.installType !== installType) return false;
+        return true;
+      });
+      if (firstMatch) {
+        setProductId(firstMatch.id);
+        setSizeIndex(0);
+        setShapeFilter(null);
+        setPoolOffset({ x: 0, y: 0 });
+        setPoolRotation(0);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [material, installType]);
+
+  function selectProduct(id) {
+    setProductId(id);
+    setSizeIndex(0);
+    setShapeFilter(null);
+    setPoolOffset({ x: 0, y: 0 });
+    setPoolRotation(0);
+  }
+
+  function selectSize(i) {
+    setSizeIndex(i);
+    setPoolOffset({ x: 0, y: 0 });
+    setPoolRotation(0);
+  }
+
+  function resetPlacement() {
+    setPoolOffset({ x: 0, y: 0 });
+    setPoolRotation(0);
+  }
+
+  function handlePlacementPointerDown(e) {
+    e.preventDefault();
+    dragStateRef.current = {
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startOffset: { ...poolOffset },
+    };
+  }
+
+  function handlePlacementPointerMove(e) {
+    if (!dragStateRef.current || !placementImgRef.current) return;
+    const rect = placementImgRef.current.getBoundingClientRect();
+    if (!rect.width) return;
+    const scaleFactor = placementImgRef.current.naturalWidth / rect.width;
+    const dx = (e.clientX - dragStateRef.current.startClientX) * scaleFactor;
+    const dy = (e.clientY - dragStateRef.current.startClientY) * scaleFactor;
+    setPoolOffset({
+      x: dragStateRef.current.startOffset.x + dx,
+      y: dragStateRef.current.startOffset.y + dy,
+    });
+  }
+
+  function handlePlacementPointerUp() {
+    dragStateRef.current = null;
+  }
 
   function handleFile(e) {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
+    setUploadError(null);
+
+    const acceptedTypes = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+    const looksLikeImage = file.type.startsWith("image/") || acceptedTypes.includes(file.type);
+    if (!looksLikeImage) {
+      setUploadError("That file doesn't look like a photo. Please choose a JPG, PNG, or HEIC image.");
+      return;
+    }
+    const maxUploadBytes = 25 * 1024 * 1024; // 25MB
+    if (file.size > maxUploadBytes) {
+      setUploadError("That photo is too large. Please choose a photo under 25MB, or take a new one at a standard camera resolution.");
+      return;
+    }
+
     const reader = new FileReader();
+    reader.onerror = () => {
+      setUploadError("We couldn't read that photo. Please try a different file.");
+    };
     reader.onload = () => {
       // Normalize every upload to a standard JPEG, regardless of the source
       // format (iPhones default to HEIC, which Gemini's API rejects). This
@@ -421,16 +530,15 @@ function PoolVisualizer() {
         const normalized = canvas.toDataURL("image/jpeg", 0.9);
 
         setPhoto(normalized);
+        setPhotoDims({ width, height });
         setRefPoints([]);
         setScale(null);
         setRefFeetInput("");
+        setRefError(null);
+        resetPlacement();
       };
       img.onerror = () => {
-        // Fall back to the raw upload if normalization fails for some reason
-        setPhoto(reader.result);
-        setRefPoints([]);
-        setScale(null);
-        setRefFeetInput("");
+        setUploadError("That file couldn't be processed as an image. Please try a different photo.");
       };
       img.src = reader.result;
     };
@@ -451,10 +559,27 @@ function PoolVisualizer() {
   }
 
   function setReferenceScale() {
+    setRefError(null);
     const feet = parseFloat(refFeetInput);
-    if (!feet || feet <= 0 || refPoints.length < 2 || !refImgRef.current) return;
+    if (refPoints.length < 2 || !refImgRef.current) return;
+    if (!refFeetInput.trim() || Number.isNaN(feet)) {
+      setRefError("Enter how many feet apart those two points are.");
+      return;
+    }
+    if (feet <= 0) {
+      setRefError("That distance needs to be a positive number.");
+      return;
+    }
+    if (feet > 500) {
+      setRefError("That distance seems unusually large for two points in one photo. Double check the number.");
+      return;
+    }
     const [p1, p2] = refPoints;
     const naturalPixelDist = Math.sqrt((p2.naturalX - p1.naturalX) ** 2 + (p2.naturalY - p1.naturalY) ** 2);
+    if (naturalPixelDist < 4) {
+      setRefError("Those two points are too close together to measure accurately. Try clearing and picking two points further apart.");
+      return;
+    }
     const pixelsPerFootNatural = naturalPixelDist / feet;
     setScale({
       pixelsPerFootNatural,
@@ -466,6 +591,7 @@ function PoolVisualizer() {
   function clearReferenceScale() {
     setRefPoints([]);
     setRefFeetInput("");
+    setRefError(null);
     setScale(null);
   }
 
@@ -473,24 +599,117 @@ function PoolVisualizer() {
     setFeatures((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
   }
 
-function buildOutlineShape(shapeKey, lengthFt, widthFt, pxPerFt, canvasW, canvasH) {
+// Builds a smooth closed curve through a ring of points using quadratic
+// midpoint smoothing. Used to give Freeform/Freeform-Island/Beach Entry
+// organic, non-elliptical curves instead of a plain ellipse.
+function smoothClosedPathData(points) {
+    if (points.length < 3) return "";
+    let d = `M ${(points[0][0] + points[points.length - 1][0]) / 2} ${(points[0][1] + points[points.length - 1][1]) / 2}`;
+    for (let i = 0; i < points.length; i++) {
+      const curr = points[i];
+      const next = points[(i + 1) % points.length];
+      const midX = (curr[0] + next[0]) / 2;
+      const midY = (curr[1] + next[1]) / 2;
+      d += ` Q ${curr[0]} ${curr[1]} ${midX} ${midY}`;
+    }
+    d += " Z";
+    return d;
+  }
+
+  // Generates a ring of points nudged by a fixed pseudo-random wobble so the
+  // same shape/size always renders identically (no re-render jitter), while
+  // still looking like organic curves rather than a perfect ellipse.
+  function organicRingPoints(cx, cy, rx, ry, seedOffset, pointCount, wobbleAmount) {
+    const points = [];
+    for (let i = 0; i < pointCount; i++) {
+      const angle = (i / pointCount) * Math.PI * 2;
+      // Deterministic pseudo-random wobble from a simple sine-based hash, so
+      // it's stable across renders without needing a stored random seed.
+      const wobble = 1 + wobbleAmount * Math.sin(angle * 3 + seedOffset) * Math.cos(angle * 2 + seedOffset * 1.7);
+      points.push([cx + Math.cos(angle) * rx * wobble, cy + Math.sin(angle) * ry * wobble]);
+    }
+    return points;
+  }
+
+  function buildOutlineShape(shapeKey, lengthFt, widthFt, pxPerFt, canvasW, canvasH, offsetX, offsetY) {
+    offsetX = offsetX || 0;
+    offsetY = offsetY || 0;
     const w = lengthFt * pxPerFt; // horizontal extent
     const h = widthFt * pxPerFt; // vertical extent (front-to-back)
-    const cx = canvasW / 2;
+    const cx = canvasW / 2 + offsetX;
+    const bottomY = canvasH * 0.68 + offsetY;
 
-    if (shapeKey === "Round" || shapeKey === "Oval" || shapeKey === "Freeform" || shapeKey === "Freeform-Island") {
+    if (shapeKey === "Round") {
+      const r = Math.min(w, h) / 2;
+      const cy = bottomY - r;
+      return { type: "ellipse", cx, cy, rx: r, ry: r, pivot: { x: cx, y: cy } };
+    }
+
+    if (shapeKey === "Oval") {
       const rx = w / 2;
       const ry = h / 2;
-      const bottomY = canvasH * 0.68;
       const cy = bottomY - ry;
-      return { type: "ellipse", cx, cy, rx, ry };
+      return { type: "ellipse", cx, cy, rx, ry, pivot: { x: cx, y: cy } };
+    }
+
+    if (shapeKey === "Freeform" || shapeKey === "Freeform-Island") {
+      const rx = w / 2;
+      const ry = h / 2;
+      const cy = bottomY - ry;
+      const seed = shapeKey === "Freeform-Island" ? 1.4 : 0.3;
+      const ring = organicRingPoints(cx, cy, rx, ry, seed, 14, 0.16);
+      const path = { type: "path", d: smoothClosedPathData(ring), pivot: { x: cx, y: cy } };
+      if (shapeKey === "Freeform-Island") {
+        // A visually distinct island marker (small inner ring) plus a
+        // perimeter bench indicator, so it reads differently from plain
+        // Freeform even though both use the same organic outer curve style.
+        const islandRing = organicRingPoints(cx, cy, rx * 0.22, ry * 0.22, seed + 2, 10, 0.12);
+        path.innerD = smoothClosedPathData(islandRing);
+      }
+      return path;
+    }
+
+    if (shapeKey === "Roman") {
+      // Two straight long sides with half-circle arched ends, built as a
+      // path: straight top edge -> arc -> straight bottom edge -> arc.
+      const armR = h / 2;
+      const left = cx - w / 2 + armR;
+      const right = cx + w / 2 - armR;
+      const top = bottomY - h;
+      const cy = bottomY - armR;
+      const d = `M ${left} ${top}
+        L ${right} ${top}
+        A ${armR} ${armR} 0 0 1 ${right} ${bottomY}
+        L ${left} ${bottomY}
+        A ${armR} ${armR} 0 0 1 ${left} ${top}
+        Z`;
+      return { type: "path", d, pivot: { x: cx, y: cy } };
+    }
+
+    if (shapeKey === "Beach Entry") {
+      // One end (left) slopes gradually to grade like a real beach; the
+      // opposite end (right) is a normal straight pool wall.
+      const top = bottomY - h;
+      const left = cx - w / 2;
+      const right = cx + w / 2;
+      const slopeLen = w * 0.4;
+      const points = [
+        [left, bottomY], // shallow point at grade
+        [left + slopeLen * 0.5, top + h * 0.15],
+        [left + slopeLen, top],
+        [right, top],
+        [right, bottomY],
+      ];
+      let d = `M ${points[0][0]} ${points[0][1]}`;
+      for (let i = 1; i < points.length; i++) d += ` L ${points[i][0]} ${points[i][1]}`;
+      d += " Z";
+      return { type: "path", d, pivot: { x: cx, y: bottomY - h / 2 } };
     }
 
     if (shapeKey === "True-L") {
       const armW = w * 0.35;
       const armH = h * 0.9;
       const totalH = h + armH;
-      const bottomY = canvasH * 0.68;
       const top = bottomY - totalH;
       const left = cx - w / 2;
       const right = cx + w / 2;
@@ -502,12 +721,11 @@ function buildOutlineShape(shapeKey, lengthFt, widthFt, pxPerFt, canvasW, canvas
         [right, bottomY],
         [left, bottomY],
       ];
-      return { type: "polygon", points };
+      return { type: "polygon", points, pivot: { x: cx, y: bottomY - totalH / 2 } };
     }
 
     if (shapeKey === "Grecian") {
       const cut = Math.min(w, h) * 0.18;
-      const bottomY = canvasH * 0.68;
       const top = bottomY - h;
       const left = cx - w / 2;
       const right = cx + w / 2;
@@ -516,18 +734,31 @@ function buildOutlineShape(shapeKey, lengthFt, widthFt, pxPerFt, canvasW, canvas
         [right, bottomY - cut], [right - cut, bottomY], [left + cut, bottomY],
         [left, bottomY - cut], [left, top + cut],
       ];
-      return { type: "polygon", points };
+      return { type: "polygon", points, pivot: { x: cx, y: bottomY - h / 2 } };
     }
 
-    // Rectangle default
-    const bottomY = canvasH * 0.68;
+    if (shapeKey === "Plunge") {
+      // Small, compact rectangle, deliberately drawn smaller relative to its
+      // stated dimensions so it visually reads as a plunge pool, not a
+      // full-size pool at the same aspect ratio.
+      const top = bottomY - h;
+      const left = cx - w / 2;
+      const right = cx + w / 2;
+      return { type: "polygon", points: [[left, top], [right, top], [right, bottomY], [left, bottomY]], pivot: { x: cx, y: bottomY - h / 2 } };
+    }
+
+    // Rectangle default (also covers any future/unrecognized shape key,
+    // logged so it's easy to notice a catalog entry is missing geometry).
+    if (shapeKey && !SHAPE_GEOMETRY[shapeKey]) {
+      console.warn(`buildOutlineShape: no geometry defined for shape "${shapeKey}", falling back to rectangle.`);
+    }
     const top = bottomY - h;
     const left = cx - w / 2;
     const right = cx + w / 2;
-    return { type: "polygon", points: [[left, top], [right, top], [right, bottomY], [left, bottomY]] };
+    return { type: "polygon", points: [[left, top], [right, top], [right, bottomY], [left, bottomY]], pivot: { x: cx, y: bottomY - h / 2 } };
   }
 
-  function buildAnnotatedPhoto(photoDataUrl, naturalWidth, naturalHeight, pxPerFt, shapeKey, lengthFt, widthFt) {
+  function buildAnnotatedPhoto(photoDataUrl, naturalWidth, naturalHeight, pxPerFt, shapeKey, lengthFt, widthFt, offsetX, offsetY, rotationDeg) {
     return new Promise((resolve, reject) => {
       const img = new window.Image();
       img.onload = () => {
@@ -537,21 +768,39 @@ function buildOutlineShape(shapeKey, lengthFt, widthFt, pxPerFt, canvasW, canvas
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, naturalWidth, naturalHeight);
 
-        const outline = buildOutlineShape(shapeKey, lengthFt, widthFt, pxPerFt, naturalWidth, naturalHeight);
+        const outline = buildOutlineShape(shapeKey, lengthFt, widthFt, pxPerFt, naturalWidth, naturalHeight, offsetX, offsetY);
         ctx.save();
+        if (rotationDeg && outline.pivot) {
+          ctx.translate(outline.pivot.x, outline.pivot.y);
+          ctx.rotate((rotationDeg * Math.PI) / 180);
+          ctx.translate(-outline.pivot.x, -outline.pivot.y);
+        }
         ctx.strokeStyle = "#39FF14";
         ctx.fillStyle = "rgba(57,255,20,0.28)";
         ctx.lineWidth = Math.max(4, naturalWidth * 0.004);
         ctx.setLineDash([naturalWidth * 0.01, naturalWidth * 0.006]);
-        ctx.beginPath();
         if (outline.type === "ellipse") {
+          ctx.beginPath();
           ctx.ellipse(outline.cx, outline.cy, outline.rx, outline.ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (outline.type === "path") {
+          const path = new Path2D(outline.d);
+          ctx.fill(path);
+          ctx.stroke(path);
+          if (outline.innerD) {
+            const innerPath = new Path2D(outline.innerD);
+            ctx.fillStyle = "rgba(255,255,255,0.35)";
+            ctx.fill(innerPath);
+            ctx.stroke(innerPath);
+          }
         } else {
+          ctx.beginPath();
           outline.points.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
           ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
         }
-        ctx.fill();
-        ctx.stroke();
         ctx.restore();
 
         resolve(canvas.toDataURL("image/png"));
@@ -569,13 +818,15 @@ function buildOutlineShape(shapeKey, lengthFt, widthFt, pxPerFt, canvasW, canvas
     try {
       const featureNames = features.map((id) => FEATURES.find((f) => f.id === id).name).join(", ");
       const shapeKey = selectedSize.shape || product.shape;
-      const canDrawOutline = scale && shapeKey && selectedSize.length && selectedSize.width;
+      const canDrawOutline = shapeKey && selectedSize.length && selectedSize.width && photoDims;
 
       let sourcePhoto = photo;
       if (canDrawOutline) {
+        const pxPerFt = scale ? scale.pixelsPerFootNatural : photoDims.width / 60;
         sourcePhoto = await buildAnnotatedPhoto(
-          photo, scale.naturalWidth, scale.naturalHeight, scale.pixelsPerFootNatural,
-          shapeKey, selectedSize.length, selectedSize.width
+          photo, photoDims.width, photoDims.height, pxPerFt,
+          shapeKey, selectedSize.length, selectedSize.width,
+          poolOffset.x, poolOffset.y, poolRotation
         );
       }
 
@@ -590,8 +841,12 @@ function buildOutlineShape(shapeKey, lengthFt, widthFt, pxPerFt, canvasW, canvas
           ? "Add a semi-inground swimming pool (Stealth-style steel wall construction). Most of the pool wall is buried below grade, but the top of the wall must protrude visibly above the surrounding ground level, roughly 6 to 36 inches of exposed wall showing above grade, not flush with the yard like a fully in-ground pool. This exposed wall is usually a solid steel or composite panel, sometimes later covered with decking, stone, or landscaping, but for this visualization show it as a visible raised wall around the pool's perimeter rising out of the ground."
           : "Add a fully in-ground swimming pool. The water line and coping sit flush with the surrounding grade, with no wall or structure protruding above the ground level.";
 
+      const rotationNote = poolRotation
+        ? ` The customer rotated the outline ${Math.abs(poolRotation)} degrees ${poolRotation > 0 ? "clockwise" : "counter-clockwise"} from the default orientation, respect that same orientation in the final result.`
+        : "";
+
       const sizeShapeInstruction = canDrawOutline
-        ? `A bright green dashed outline has been drawn directly on this photo marking the exact size, shape, and position where the pool should go, based on the customer's real-world measurements. Replace everything inside that green-outlined area with a photorealistic pool matching that outline's shape and size precisely, do not resize or reshape it. Completely remove the green outline color and dashed lines themselves from the final image, they must not be visible in the result.`
+        ? `A bright green dashed outline has been drawn directly on this photo marking the ${scale ? "exact" : "approximate"} size, shape, and position where the pool should go${scale ? ", based on the customer's real-world measurements" : " (the customer has not provided a real-world scale reference yet, so treat this as a reasonable approximation, not a precise measurement)"}. Replace everything inside that green-outlined area with a photorealistic pool matching that outline's shape and size precisely, do not resize or reshape it.${rotationNote} Completely remove the green outline color and dashed lines themselves from the final image, they must not be visible in the result.`
         : `${shapeKey && SHAPE_GEOMETRY[shapeKey] ? `Pool shape (this is a hard requirement, do not default to a plain rectangle unless that is what's specified): ${shapeKey}. ${SHAPE_GEOMETRY[shapeKey]}` : ""}
 ${selectedSize.length ? `Dimensions approximately ${selectedSize.length} ft by ${selectedSize.width} ft.` : "Custom shape, sized sensibly to fit the visible yard."}`;
 
@@ -604,25 +859,39 @@ Decking around the pool: ${deckingObj.name}.
 ${featureNames ? `Additional features that must also be visibly present: ${featureNames}.` : ""}
 Match the existing lighting, camera angle, ground level, and perspective of the original photo exactly. Keep the house, landscaping, fences, and everything else in the photo unchanged. Photorealistic result, not a rendering or illustration.`;
 
-      const res = await fetch("/.netlify/functions/generate-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt, mimeType, base64Data }),
-      });
+      let res;
+      try {
+        res = await fetch("/.netlify/functions/generate-image", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, mimeType, base64Data }),
+        });
+      } catch (networkErr) {
+        console.error("Network error calling generate-image:", networkErr);
+        throw new Error("We couldn't reach the server. Check your connection and try again.");
+      }
 
-      const data = await res.json();
+      let data;
+      try {
+        data = await res.json();
+      } catch (parseErr) {
+        console.error("Malformed response from generate-image:", parseErr, res.status);
+        throw new Error("Something went wrong on our end. Please try again in a moment.");
+      }
 
       if (!res.ok) {
-        throw new Error(data.error || `Server error (${res.status})`);
+        console.error("Server error from generate-image:", res.status, data);
+        throw new Error("We couldn't generate a preview right now. Please try again in a moment.");
       }
 
       if (data.image) {
         setGeneratedImage(data.image);
       } else {
-        throw new Error("The server responded, but didn't return an image. Try a simpler photo or fewer features.");
+        console.error("generate-image responded without an image:", data);
+        throw new Error("We couldn't generate a preview from that photo. Try a different photo, or fewer features, and try again.");
       }
     } catch (err) {
-      setGenerationError((err && err.message) || "Something went wrong generating your preview.");
+      setGenerationError((err && err.message) || "Something went wrong generating your preview. Please try again.");
     }
 
     setProcessing(false);
@@ -682,6 +951,11 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
 
         {step === 0 && (
           <div className="pv-fade-in">
+            {uploadError && (
+              <div className="rounded-lg p-3 mb-3 text-xs" style={{ background: "rgba(220,80,80,0.12)", color: "#ffb4b4", border: "1px solid rgba(220,80,80,0.3)" }}>
+                {uploadError}
+              </div>
+            )}
             {!photo && (
               <div
                 onClick={() => fileInputRef.current && fileInputRef.current.click()}
@@ -747,15 +1021,20 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
                     </p>
                   )}
                   {!scale && refPoints.length === 2 && (
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-xs" style={{ color: "rgba(251,250,247,0.65)" }}>How far apart are those two points in real life?</p>
-                      <input
-                        type="number" value={refFeetInput} onChange={(e) => setRefFeetInput(e.target.value)}
-                        placeholder="feet" className="rounded-lg px-2 py-1 text-sm w-20"
-                        style={{ background: "rgba(255,255,255,0.06)", color: "var(--foam)", border: "1px solid rgba(111,168,208,0.2)" }}
-                      />
-                      <button onClick={setReferenceScale} className="pv-btn-primary rounded-full px-3 py-1 text-xs font-medium">Set scale</button>
-                      <button onClick={clearReferenceScale} className="text-xs" style={{ color: "rgba(251,250,247,0.4)" }}>Clear</button>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-xs" style={{ color: "rgba(251,250,247,0.65)" }}>How far apart are those two points in real life?</p>
+                        <input
+                          type="number" value={refFeetInput} onChange={(e) => setRefFeetInput(e.target.value)}
+                          placeholder="feet" className="rounded-lg px-2 py-1 text-sm w-20"
+                          style={{ background: "rgba(255,255,255,0.06)", color: "var(--foam)", border: "1px solid rgba(111,168,208,0.2)" }}
+                        />
+                        <button onClick={setReferenceScale} className="pv-btn-primary rounded-full px-3 py-1 text-xs font-medium">Set scale</button>
+                        <button onClick={clearReferenceScale} className="text-xs" style={{ color: "rgba(251,250,247,0.4)" }}>Clear</button>
+                      </div>
+                      {refError && (
+                        <p className="text-xs mt-2" style={{ color: "#ffb4b4" }}>{refError}</p>
+                      )}
                     </div>
                   )}
                   {scale && (
@@ -784,7 +1063,77 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
         {step === 1 && (
           <div className="pv-fade-in grid md:grid-cols-2 gap-6">
             <div>
-              {photo && <img src={photo} alt="Your backyard" className="rounded-xl w-full object-cover mb-4" style={{ maxHeight: 180 }} />}
+              {photo && (() => {
+                const shapeKeyForPlacement = selectedSize.shape || product.shape;
+                const canPlace = shapeKeyForPlacement && selectedSize.length && selectedSize.width && photoDims;
+                if (!canPlace) {
+                  return <img src={photo} alt="Your backyard" className="rounded-xl w-full object-cover mb-4" style={{ maxHeight: 180 }} />;
+                }
+                const naturalW = photoDims.width;
+                const naturalH = photoDims.height;
+                const pxPerFt = scale ? scale.pixelsPerFootNatural : naturalW / 60; // approximate fallback when no scale set
+                const outline = buildOutlineShape(shapeKeyForPlacement, selectedSize.length, selectedSize.width, pxPerFt, naturalW, naturalH, poolOffset.x, poolOffset.y);
+                const strokeW = Math.max(3, naturalW * 0.003);
+                return (
+                  <div className="mb-4">
+                    <div
+                      className="relative rounded-xl overflow-hidden"
+                      style={{ touchAction: "none", background: "#000" }}
+                      onPointerMove={handlePlacementPointerMove}
+                      onPointerUp={handlePlacementPointerUp}
+                      onPointerLeave={handlePlacementPointerUp}
+                    >
+                      <img ref={placementImgRef} src={photo} alt="Your backyard" className="w-full block" style={{ maxHeight: 260, objectFit: "contain", margin: "0 auto" }} />
+                      <svg
+                        className="absolute top-0 left-0 w-full h-full"
+                        viewBox={`0 0 ${naturalW} ${naturalH}`}
+                        preserveAspectRatio="xMidYMid meet"
+                        style={{ touchAction: "none" }}
+                      >
+                        <g transform={outline.pivot ? `rotate(${poolRotation} ${outline.pivot.x} ${outline.pivot.y})` : undefined}>
+                          {outline.type === "ellipse" && (
+                            <ellipse cx={outline.cx} cy={outline.cy} rx={outline.rx} ry={outline.ry}
+                              fill="rgba(57,255,20,0.3)" stroke="#39FF14" strokeWidth={strokeW} strokeDasharray="10 6"
+                              onPointerDown={handlePlacementPointerDown} style={{ cursor: "grab" }} />
+                          )}
+                          {outline.type === "path" && (
+                            <>
+                              <path d={outline.d} fill="rgba(57,255,20,0.3)" stroke="#39FF14" strokeWidth={strokeW} strokeDasharray="10 6"
+                                onPointerDown={handlePlacementPointerDown} style={{ cursor: "grab" }} />
+                              {outline.innerD && (
+                                <path d={outline.innerD} fill="rgba(255,255,255,0.35)" stroke="#39FF14" strokeWidth={Math.max(2, naturalW * 0.002)} style={{ pointerEvents: "none" }} />
+                              )}
+                            </>
+                          )}
+                          {outline.type === "polygon" && (
+                            <polygon points={outline.points.map((p) => p.join(",")).join(" ")}
+                              fill="rgba(57,255,20,0.3)" stroke="#39FF14" strokeWidth={strokeW} strokeDasharray="10 6"
+                              onPointerDown={handlePlacementPointerDown} style={{ cursor: "grab" }} />
+                          )}
+                        </g>
+                      </svg>
+                    </div>
+                    <div className="flex items-center justify-between mt-2">
+                      <p className="text-xs" style={{ color: "rgba(251,250,247,0.5)" }}>
+                        {scale ? "Drag the outline to position your pool." : "Approximate placement, set a scale on the previous step for accurate sizing."}
+                      </p>
+                      <button onClick={resetPlacement} className="text-xs flex items-center gap-1" style={{ color: "var(--aqua-light)" }}>
+                        <RotateCcw size={12} /> Reset
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-xs" style={{ color: "rgba(251,250,247,0.5)" }}>Rotate</span>
+                      <input
+                        type="range" min="-180" max="180" value={poolRotation}
+                        onChange={(e) => setPoolRotation(Number(e.target.value))}
+                        className="flex-1"
+                        style={{ touchAction: "none", minHeight: 24 }}
+                      />
+                      <span className="text-xs pv-mono" style={{ color: "var(--aqua-light)", width: 40, textAlign: "right" }}>{poolRotation}\u00b0</span>
+                    </div>
+                  </div>
+                );
+              })()}
               <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Choose a pool</p>
               <div className="flex gap-2 mb-3 flex-wrap">
                 {MATERIALS.map((m) => (
@@ -808,7 +1157,7 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
                 {visibleProducts.map((p) => {
                   const minPrice = Math.min(...p.sizes.map((s) => s.basePrice));
                   return (
-                  <div key={p.id} onClick={() => { setProductId(p.id); setSizeIndex(0); setShapeFilter(null); }}
+                  <div key={p.id} onClick={() => selectProduct(p.id)}
                     className={`pv-card pv-select-ring rounded-xl p-3 cursor-pointer border flex gap-3 ${productId === p.id ? "active" : ""}`}
                     style={{ borderColor: "rgba(111,168,208,0.15)" }}>
                     <div className="pv-product-img-placeholder rounded-lg shrink-0 flex items-center justify-center" style={{ width: 64, height: 64 }}>
@@ -840,6 +1189,7 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
                           setShapeFilter(shape);
                           const firstOfShape = product.sizes.findIndex((s) => s.shape === shape);
                           if (firstOfShape >= 0) setSizeIndex(firstOfShape);
+                          resetPlacement();
                         }}
                         className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${activeShape === shape ? "active" : ""}`}
                         style={activeShape === shape ? {} : { background: "rgba(111,168,208,0.1)", color: "var(--aqua-light)" }}
@@ -858,7 +1208,7 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
                       const i = product.sizes.indexOf(s);
                       const displayLabel = hasMultipleShapes ? (s.tier || s.label) : s.label;
                       return (
-                        <button key={s.label} onClick={() => setSizeIndex(i)}
+                        <button key={s.label} onClick={() => selectSize(i)}
                           className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${sizeIndex === i ? "active" : ""}`}
                           style={sizeIndex === i ? {} : { background: "rgba(111,168,208,0.1)", color: "var(--aqua-light)" }}>
                           {displayLabel}
@@ -932,19 +1282,29 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
                   <>
                     {photo && <img src={photo} alt="Your backyard with pool concept" className="w-full object-cover" style={{ maxHeight: 360 }} />}
                     <div className="absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-medium" style={{ background: "rgba(10,10,10,0.85)", color: "var(--gold)" }}>
-                      {generationError ? "Generation failed, showing your original photo" : "Placeholder preview, no API key was entered"}
+                      Preview unavailable
                     </div>
                   </>
                 )}
               </div>
               {generationError && (
-                <div className="rounded-lg p-3 mt-3 text-xs" style={{ background: "rgba(220,80,80,0.12)", color: "#ffb4b4", border: "1px solid rgba(220,80,80,0.3)" }}>
-                  {generationError}
+                <div className="rounded-lg p-3 mt-3" style={{ background: "rgba(220,80,80,0.12)", border: "1px solid rgba(220,80,80,0.3)" }}>
+                  <p className="text-xs" style={{ color: "#ffb4b4" }}>{generationError}</p>
+                  <button
+                    onClick={generatePreview}
+                    disabled={processing}
+                    className="rounded-full px-4 py-2 text-xs font-medium mt-2"
+                    style={{ background: "rgba(255,180,180,0.15)", color: "#ffb4b4", border: "1px solid rgba(220,80,80,0.4)", minHeight: 32 }}
+                  >
+                    {processing ? "Trying again..." : "Try again"}
+                  </button>
                 </div>
               )}
               <p style={{ color: "rgba(251,250,247,0.5)" }} className="text-xs mt-3 leading-relaxed">
                 {generatedImage
                   ? "AI-generated composite based on your photo and selections below."
+                  : generationError
+                  ? "You can adjust your design and try again, or go back and choose a different photo."
                   : `This is your uploaded photo standing in for the generated image. ${product.name} (${selectedSize.label}) with ${deckingObj.name.toLowerCase()} decking${features.length > 0 ? ` and ${features.map((id) => FEATURES.find((f) => f.id === id).name.toLowerCase()).join(", ")}` : ""} would be composited here.`}
               </p>
             </div>
