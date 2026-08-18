@@ -69,24 +69,43 @@ const Ruler = (p) => <Icon symbol="📏" {...p} />;
    fully custom models with no fixed size list (gunite, most inground vinyl,
    brand-catalog fiberglass).
 ============================================================================ */
+const FIBERGLASS_TIER_DIMS = {
+  Rectangle: { Small: [12, 25], Medium: [14, 32], Large: [16, 36], "Extra Large": [16, 40] },
+  Freeform: { Small: [12, 24], Medium: [14, 30], Large: [16, 34], "Extra Large": [16, 38] },
+  Roman: { Small: [12, 24], Medium: [14, 30], Large: [16, 34], "Extra Large": [16, 38] },
+  "Beach Entry": { Medium: [14, 36], Large: [16, 36], "Extra Large": [16, 40] },
+};
+const FIBERGLASS_TIER_PRICE = { Small: 48000, Medium: 55000, Large: 62000, "Extra Large": 70000 };
+
+function buildFiberglassSizes() {
+  const sizes = [];
+  Object.entries(FIBERGLASS_TIER_DIMS).forEach(([shape, tiers]) => {
+    Object.entries(tiers).forEach(([tier, [length, width]]) => {
+      sizes.push({ label: `${shape} \u2013 ${tier}`, shape, tier, length, width, basePrice: FIBERGLASS_TIER_PRICE[tier] });
+    });
+  });
+  sizes.push({ label: "Plunge (Small)", shape: "Plunge", tier: "Small", length: 12, width: 8, basePrice: 42000 });
+  return sizes;
+}
+
 const PRODUCTS = [
   {
     id: "latham-select",
     name: "Latham Select",
     material: "Fiberglass",
     installType: "Inground",
-    description: "Linear, freeform, roman, and kidney shapes with tanning ledges, bubblers, and premium finishes.",
+    description: "Gel-coat fiberglass shell with a smooth, non-porous finish. Choose a shape and size below; features like tanning ledges and built-in spas can be added as options.",
     image: null,
-    sizes: [{ label: "Custom shape and size", isCustom: true, basePrice: 55000 }],
+    sizes: buildFiberglassSizes(),
   },
   {
     id: "thursday-pools",
     name: "Thursday Pools",
     material: "Fiberglass",
     installType: "Inground",
-    description: "Walk-in beach entries, cascading designs, and integrated loungers.",
+    description: "Gel-coat fiberglass shell known for flat-bottom shallow ends and wide walk-in steps. Choose a shape and size below; features like tanning ledges and built-in spas can be added as options.",
     image: null,
-    sizes: [{ label: "Custom shape and size", isCustom: true, basePrice: 58000 }],
+    sizes: buildFiberglassSizes(),
   },
   {
     id: "custom-gunite",
@@ -98,107 +117,128 @@ const PRODUCTS = [
     sizes: [{ label: "Fully custom", isCustom: true, basePrice: 75000 }],
   },
   {
-    id: "custom-vinyl-inground",
-    name: "Custom Vinyl Liner",
+    id: "oval",
+    name: "Oval",
     material: "Vinyl Liner",
     installType: "Inground",
-    description: "Custom shapes and depths with tanning ledges, steps, and LED lighting. Liner pattern chosen separately.",
-    image: null,
-    sizes: [{ label: "Custom shape and size", isCustom: true, basePrice: 48000 }],
-  },
-  {
-    id: "lil-wayne",
-    name: "The Lil Wayne",
-    material: "Vinyl Liner",
-    installType: "Inground",
-    shape: "Rectangle",
-    description: "Rectangle pool package including 8' step, shelf, and bench.",
+    shape: "Oval",
+    description: "Includes one skimmer, one inlet, step inlet, main drains, ladder, fiberglass stairs, and a 1.5/25\" ABG filter system adjacent to the skimmer.",
     image: null,
     sizes: [
-      { label: "16' x 32'", length: 32, width: 16, basePrice: 16800 },
-      { label: "18' x 36'", length: 36, width: 18, basePrice: 18100 },
-      { label: "20' x 40'", length: 40, width: 20, basePrice: 19100 },
+      { label: "16' x 24'", length: 24, width: 16, basePrice: 46000 },
+      { label: "16' x 32'", length: 32, width: 16, basePrice: 52000 },
+      { label: "18' x 26'", length: 26, width: 18, basePrice: 54000 },
+      { label: "20' x 28'", length: 28, width: 20, basePrice: 58000 },
+      { label: "20' x 32'", length: 32, width: 20, basePrice: 62000 },
+      { label: "8' x 16' (Flat Bottom)", length: 16, width: 8, basePrice: 28000 },
     ],
   },
   {
-    id: "ole-grandad",
-    name: "Ole Grandad",
+    id: "rectangle",
+    name: "Rectangle",
+    material: "Vinyl Liner",
+    installType: "Inground",
+    shape: "Rectangle",
+    description: "Premium package: 4' of concrete on the sides and 8' on the ends, variable speed pump, sand filter, handrail, ladder, rock backfill, liner drain, skimmers, inlets, main drains, faceplate, start-up chemicals, maintenance kit, and a 5-year workmanship warranty.",
+    image: null,
+    sizes: [
+      { label: "12' x 24' (No Dive)", length: 24, width: 12, basePrice: 42000 },
+      { label: "14' x 28' (No Dive)", length: 28, width: 14, basePrice: 47000 },
+      { label: "16' x 32'", length: 32, width: 16, basePrice: 54000 },
+      { label: "18' x 36'", length: 36, width: 18, basePrice: 61000 },
+      { label: "20' x 40'", length: 40, width: 20, basePrice: 68000 },
+    ],
+  },
+  {
+    id: "true-l-pool",
+    name: "True-L",
     material: "Vinyl Liner",
     installType: "Inground",
     shape: "True-L",
-    description: "True-L shape package including (2) benches, (2) steps, and shelf.",
+    description: "Premium package: 4' of concrete on the sides and 8' on the ends, variable speed pump, sand filter, handrail, ladder, rock backfill, liner drain, skimmers, inlets, main drains, faceplate, start-up chemicals, maintenance kit, and a 5-year workmanship warranty.",
     image: null,
-    sizes: [{ label: "24' x 36'", length: 36, width: 24, basePrice: 93660 }],
+    sizes: [
+      { label: "16' x 24' x 42'", length: 24, width: 16, basePrice: 62000 },
+      { label: "18' x 26' x 44'", length: 26, width: 18, basePrice: 68000 },
+      { label: "20' x 28' x 46'", length: 28, width: 20, basePrice: 75000 },
+    ],
   },
   {
-    id: "isla-backyarda",
-    name: "Isla Backyarda",
+    id: "deer-creek",
+    name: "Deer Creek",
     material: "Vinyl Liner",
     installType: "Inground",
-    shape: "Freeform-Island",
-    description: "Freeform pool with a center island and 360-degree bench.",
+    shape: "Freeform",
+    description: "Premium package: 4' of concrete on the sides and 8' on the ends, variable speed pump, sand filter, handrail, ladder, rock backfill, liner drain, skimmers, inlets, main drains, faceplate, start-up chemicals, maintenance kit, and a 5-year workmanship warranty.",
     image: null,
-    sizes: [{ label: "Freeform island design", isCustom: true, basePrice: 19400 }],
+    sizes: [
+      { label: "16' x 34'", length: 34, width: 16, basePrice: 58000 },
+      { label: "18' x 38'", length: 38, width: 18, basePrice: 64000 },
+      { label: "20' x 42'", length: 42, width: 20, basePrice: 71000 },
+    ],
   },
   {
-    id: "badge-of-honor",
-    name: "The Badge of Honor",
+    id: "celaya",
+    name: "Celaya",
     material: "Vinyl Liner",
     installType: "Inground",
-    shape: "Rectangle",
-    description: "Bench and step package for a 16' full-width rectangle. Package price only, does not include the base pool shell.",
+    shape: "Freeform",
+    description: "Premium package: 4' of concrete on the sides and 8' on the ends, variable speed pump, sand filter, handrail, ladder, rock backfill, liner drain, skimmers, inlets, main drains, faceplate, start-up chemicals, maintenance kit, and a 5-year workmanship warranty.",
     image: null,
-    sizes: [{ label: "16' rectangle add-on package", length: 16, width: null, basePrice: 7999 }],
+    sizes: [{ label: "19' x 28'", length: 28, width: 19, basePrice: 56000 }],
   },
   {
-    id: "big-chill",
-    name: "The Big Chill",
+    id: "laguna-beach",
+    name: "Laguna Beach",
     material: "Vinyl Liner",
     installType: "Inground",
-    shape: "True-L",
-    description: "Shelf, (2) steps, and booth package for a True-L 16' x 24' x 42'. Package price only, does not include the base pool shell.",
+    shape: "Freeform",
+    description: "Premium package: 4' of concrete on the sides and 8' on the ends, variable speed pump, sand filter, handrail, ladder, rock backfill, liner drain, skimmers, inlets, main drains, faceplate, start-up chemicals, maintenance kit, and a 5-year workmanship warranty.",
     image: null,
-    sizes: [{ label: "True-L 16' x 24' x 42' add-on package", length: 24, width: 16, basePrice: 31375 }],
+    sizes: [
+      { label: "16' x 36'", length: 36, width: 16, basePrice: 60000 },
+      { label: "18' x 41'", length: 41, width: 18, basePrice: 67000 },
+      { label: "20' x 44'", length: 44, width: 20, basePrice: 74000 },
+    ],
   },
   {
-    id: "stadium",
-    name: "The Stadium",
+    id: "laguna-west",
+    name: "Laguna West",
     material: "Vinyl Liner",
     installType: "Inground",
-    shape: "Rectangle",
-    description: "Bench and step package for a 16' full-width rectangle. Package price only, does not include the base pool shell.",
+    shape: "Freeform",
+    description: "Premium package: 4' of concrete on the sides and 8' on the ends, variable speed pump, sand filter, handrail, ladder, rock backfill, liner drain, skimmers, inlets, main drains, faceplate, start-up chemicals, maintenance kit, and a 5-year workmanship warranty.",
     image: null,
-    sizes: [{ label: "16' rectangle add-on package", length: 16, width: null, basePrice: 11900 }],
+    sizes: [{ label: "20' x 44'", length: 44, width: 20, basePrice: 76000 }],
   },
   {
-    id: "hoosier-daddy",
-    name: "Hoosier Daddy",
+    id: "key-west",
+    name: "Key West",
     material: "Vinyl Liner",
     installType: "Inground",
-    shape: "Rectangle",
-    description: "Step, shelf, and bench package for a 16' x 32' rectangle. Package price only, does not include the base pool shell.",
+    shape: "Freeform",
+    description: "Premium package: 4' of concrete on the sides and 8' on the ends, variable speed pump, sand filter, handrail, ladder, rock backfill, liner drain, skimmers, inlets, main drains, faceplate, start-up chemicals, maintenance kit, and a 5-year workmanship warranty.",
     image: null,
-    sizes: [{ label: "16' x 32' add-on package", length: 32, width: 16, basePrice: 22900 }],
+    sizes: [
+      { label: "16' x 42'", length: 42, width: 16, basePrice: 64000 },
+      { label: "18' x 45'", length: 45, width: 18, basePrice: 70000 },
+      { label: "20' x 49'", length: 49, width: 20, basePrice: 77000 },
+      { label: "20' x 54'", length: 54, width: 20, basePrice: 82000 },
+    ],
   },
   {
-    id: "mcfather",
-    name: "McFather",
+    id: "hilo",
+    name: "Hilo",
     material: "Vinyl Liner",
     installType: "Inground",
-    shape: "Rectangle",
-    description: "(2) steps and shelf package for an 18' x 36' rectangle. Package price only, does not include the base pool shell.",
+    shape: "Freeform",
+    description: "Premium package: 4' of concrete on the sides and 8' on the ends, variable speed pump, sand filter, handrail, ladder, rock backfill, liner drain, skimmers, inlets, main drains, faceplate, start-up chemicals, maintenance kit, and a 5-year workmanship warranty.",
     image: null,
-    sizes: [{ label: "18' x 36' add-on package", length: 36, width: 18, basePrice: 23900 }],
-  },
-  {
-    id: "darth-vader",
-    name: "Darth Vader",
-    material: "Vinyl Liner",
-    installType: "Inground",
-    shape: "Rectangle",
-    description: "(2) steps and shelf package for a 20' x 40' rectangle. Package price only, does not include the base pool shell.",
-    image: null,
-    sizes: [{ label: "20' x 40' add-on package", length: 40, width: 20, basePrice: 25900 }],
+    sizes: [
+      { label: "16' x 42'", length: 42, width: 16, basePrice: 63000 },
+      { label: "18' x 47'", length: 47, width: 18, basePrice: 69000 },
+      { label: "20' x 49'", length: 49, width: 20, basePrice: 75000 },
+    ],
   },
   {
     id: "conquest",
@@ -291,6 +331,9 @@ const SHAPE_GEOMETRY = {
   "Oval": "an oval, elongated ellipse-shaped pool.",
   "Freeform": "an irregular, curved-edge pool shape with no straight rectangular sides, following organic flowing curves.",
   "Grecian": "a rectangular pool with all four corners cut at 45-degree angles, giving it an elongated octagon look rather than sharp right-angle corners.",
+  "Roman": "a rectangular pool with two straight long sides and softly rounded, half-circle arched ends, a classic elongated shape, not sharp rectangular corners.",
+  "Beach Entry": "a pool with one end that gradually slopes down into the water at ground level, like a real beach, rather than steps, wide and shallow enough to walk in gradually. The opposite end has a normal straight pool wall and depth.",
+  "Plunge": "a small, compact rectangular pool, noticeably smaller and more intimate than a standard pool, often with a flat, uniform shallow depth throughout, meant for cooling off rather than swimming laps.",
 };
 
 const DECKING = [
@@ -309,6 +352,8 @@ const FEATURES = [
   { id: "salt", name: "Saltwater system", price: 2500, icon: Droplet },
   { id: "automation", name: "Smart automation", price: 3200, icon: Sparkles },
   { id: "fence", name: "Safety fence", price: 2800, icon: ShieldCheck },
+  { id: "swimup", name: "Swim-up bench seating", price: 3600, icon: Waves },
+  { id: "autocover", name: "Auto cover ready", price: 4500, icon: ShieldCheck },
 ];
 /* ========================================================================== */
 
@@ -332,6 +377,7 @@ function PoolVisualizer() {
   const [installType, setInstallType] = useState("All");
   const [productId, setProductId] = useState(PRODUCTS[0].id);
   const [sizeIndex, setSizeIndex] = useState(0);
+  const [shapeFilter, setShapeFilter] = useState(null);
   const [decking, setDecking] = useState("broom");
   const [features, setFeatures] = useState([]);
   const [processing, setProcessing] = useState(false);
@@ -586,6 +632,10 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
   const product = PRODUCTS.find((p) => p.id === productId);
   const sizeOptions = product.sizes;
   const selectedSize = sizeOptions[sizeIndex] || sizeOptions[0];
+  const uniqueShapes = Array.from(new Set(product.sizes.map((s) => s.shape).filter(Boolean)));
+  const hasMultipleShapes = uniqueShapes.length > 1;
+  const activeShape = hasMultipleShapes ? (shapeFilter || selectedSize.shape || uniqueShapes[0]) : null;
+  const sizesForActiveShape = hasMultipleShapes ? product.sizes.filter((s) => s.shape === activeShape) : sizeOptions;
   const visibleProducts = PRODUCTS.filter((p) => {
     if (material !== "All" && p.material !== material) return false;
     if (material === "Vinyl Liner" && installType !== "All" && p.installType !== installType) return false;
@@ -758,7 +808,7 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
                 {visibleProducts.map((p) => {
                   const minPrice = Math.min(...p.sizes.map((s) => s.basePrice));
                   return (
-                  <div key={p.id} onClick={() => { setProductId(p.id); setSizeIndex(0); }}
+                  <div key={p.id} onClick={() => { setProductId(p.id); setSizeIndex(0); setShapeFilter(null); }}
                     className={`pv-card pv-select-ring rounded-xl p-3 cursor-pointer border flex gap-3 ${productId === p.id ? "active" : ""}`}
                     style={{ borderColor: "rgba(111,168,208,0.15)" }}>
                     <div className="pv-product-img-placeholder rounded-lg shrink-0 flex items-center justify-center" style={{ width: 64, height: 64 }}>
@@ -779,17 +829,42 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
                   );
                 })}
               </div>
-              {sizeOptions.length > 1 && (
-                <div className="mb-5">
-                  <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Choose a size</p>
+              {hasMultipleShapes && (
+                <div className="mb-3">
+                  <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Shape</p>
                   <div className="flex gap-2 flex-wrap">
-                    {sizeOptions.map((s, i) => (
-                      <button key={s.label} onClick={() => setSizeIndex(i)}
-                        className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${sizeIndex === i ? "active" : ""}`}
-                        style={sizeIndex === i ? {} : { background: "rgba(111,168,208,0.1)", color: "var(--aqua-light)" }}>
-                        {s.label}
+                    {uniqueShapes.map((shape) => (
+                      <button
+                        key={shape}
+                        onClick={() => {
+                          setShapeFilter(shape);
+                          const firstOfShape = product.sizes.findIndex((s) => s.shape === shape);
+                          if (firstOfShape >= 0) setSizeIndex(firstOfShape);
+                        }}
+                        className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${activeShape === shape ? "active" : ""}`}
+                        style={activeShape === shape ? {} : { background: "rgba(111,168,208,0.1)", color: "var(--aqua-light)" }}
+                      >
+                        {shape}
                       </button>
                     ))}
+                  </div>
+                </div>
+              )}
+              {sizeOptions.length > 1 && (
+                <div className="mb-5">
+                  <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>{hasMultipleShapes ? "Size" : "Choose a size"}</p>
+                  <div className="flex gap-2 flex-wrap">
+                    {sizesForActiveShape.map((s) => {
+                      const i = product.sizes.indexOf(s);
+                      const displayLabel = hasMultipleShapes ? (s.tier || s.label) : s.label;
+                      return (
+                        <button key={s.label} onClick={() => setSizeIndex(i)}
+                          className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${sizeIndex === i ? "active" : ""}`}
+                          style={sizeIndex === i ? {} : { background: "rgba(111,168,208,0.1)", color: "var(--aqua-light)" }}>
+                          {displayLabel}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
