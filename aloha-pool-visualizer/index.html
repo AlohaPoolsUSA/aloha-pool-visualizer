@@ -102,6 +102,165 @@ function buildFiberglassSizes() {
 }
 
 const PRODUCTS = [
+  // ==========================================================================
+  // HOT TUB, SAUNA, and SWIM SPA entries below. Each needs a "category" field
+  // (Pool entries default to "Pool" automatically further down).
+  // ==========================================================================
+  {
+    id: "hotspring",
+    name: "Hotspring",
+    material: "Hotspring",
+    category: "Hot Tub",
+    installType: "Outdoor",
+    description: "PENDING RESEARCH: specific Hotspring model names and sizes have not been confirmed yet. Placeholder entry only.",
+    image: null,
+    sizes: [{ label: "Model TBD", isCustom: true, basePrice: 9000 }],
+  },
+  {
+    id: "caldera",
+    name: "Caldera",
+    material: "Caldera",
+    category: "Hot Tub",
+    installType: "Outdoor",
+    description: "PENDING RESEARCH: specific Caldera model names and sizes have not been confirmed yet. Placeholder entry only.",
+    image: null,
+    sizes: [{ label: "Model TBD", isCustom: true, basePrice: 9000 }],
+  },
+  {
+    id: "freeflow",
+    name: "Freeflow",
+    material: "Freeflow",
+    category: "Hot Tub",
+    installType: "Outdoor",
+    description: "PENDING RESEARCH: specific Freeflow model names and sizes have not been confirmed yet. Placeholder entry only.",
+    image: null,
+    sizes: [{ label: "Model TBD", isCustom: true, basePrice: 7000 }],
+  },
+  {
+    id: "aloha-white-label",
+    name: "Aloha White Label",
+    material: "Aloha White Label",
+    category: "Hot Tub",
+    installType: "Outdoor",
+    description: "PENDING RESEARCH: specific Aloha White Label model names and sizes have not been confirmed yet. Placeholder entry only.",
+    image: null,
+    sizes: [{ label: "Model TBD", isCustom: true, basePrice: 6000 }],
+  },
+  {
+    id: "tylo-reflection",
+    name: "Reflection",
+    material: "Reflection",
+    category: "Sauna",
+    installType: "Indoor",
+    description: "Flagship traditional sauna: premium aspen wood, smoked glass, Crown heater, Bliss control panel, chromotherapy lighting. Indoor installation only.",
+    image: null,
+    sizes: [
+      { label: "3-Person (dimensions pending)", isCustom: true, basePrice: 65000 },
+      { label: "4-Person (79\" x 89\")", length: 7.4, width: 6.6, basePrice: 72000 },
+    ],
+  },
+  {
+    id: "tylo-halmstad",
+    name: "Halmstad",
+    material: "Halmstad",
+    category: "Sauna",
+    installType: "Indoor",
+    description: "Everyday-luxury traditional sauna: spacious wraparound seating, Sense Bliss 6 heater, Bluetooth sound, chromotherapy lighting. Indoor installation only.",
+    image: null,
+    sizes: [
+      { label: "2-Person (dimensions pending)", isCustom: true, basePrice: 42000 },
+      { label: "3-Person (dimensions pending)", isCustom: true, basePrice: 48000 },
+      { label: "4-Person (62\" x 86\")", length: 7.2, width: 5.2, basePrice: 55000 },
+    ],
+  },
+  {
+    id: "tylo-lulea",
+    name: "Lulea",
+    material: "Lulea",
+    category: "Sauna",
+    installType: "Indoor",
+    description: "PENDING RESEARCH: specific details and dimensions for this collection have not been confirmed yet. Placeholder entry only.",
+    image: null,
+    sizes: [
+      { label: "3-Person (dimensions pending)", isCustom: true, basePrice: 50000 },
+      { label: "4-Person (dimensions pending)", isCustom: true, basePrice: 58000 },
+    ],
+  },
+  {
+    id: "tylo-kiruna",
+    name: "Kiruna",
+    material: "Kiruna",
+    category: "Sauna",
+    installType: "Indoor",
+    description: "Infrared sauna with CarbonFlex low-EMR panels. Plugs into a standard 120V outlet, no electrician needed. Indoor installation only.",
+    image: null,
+    sizes: [
+      { label: "1-Person (dimensions pending)", isCustom: true, basePrice: 32000 },
+      { label: "2-Person (dimensions pending)", isCustom: true, basePrice: 38000 },
+      { label: "3-Person (44\" x 71\")", length: 5.9, width: 3.7, basePrice: 44000 },
+    ],
+  },
+  {
+    id: "tylo-kiruna-hybrid",
+    name: "Kiruna Hybrid",
+    material: "Kiruna Hybrid",
+    category: "Sauna",
+    installType: "Indoor",
+    description: "Switches between traditional rock-and-steam heat and CarbonFlex infrared at the touch of a button. Indoor installation only.",
+    image: null,
+    sizes: [{ label: "Model (dimensions pending)", isCustom: true, basePrice: 46000 }],
+  },
+  {
+    id: "hydropool-aquaplay",
+    name: "AquaPlay",
+    material: "Play",
+    category: "Swim Spa",
+    installType: "Outdoor",
+    description: "Family-fun focused swim spa, closer to a large hot tub than a lap pool. Self-cleaning, seats 9.",
+    image: null,
+    sizes: [{ label: "13FFP (150\" x 93\")", length: 12.5, width: 7.8, basePrice: 29990 }],
+  },
+  {
+    id: "hydropool-aquasport",
+    name: "AquaSport",
+    material: "Aquatic",
+    category: "Swim Spa",
+    installType: "Outdoor",
+    description: "Overall aquatic fitness center: hot tub functionality plus swimming and workout current. Width/depth not yet confirmed, length matches model name.",
+    image: null,
+    sizes: [
+      { label: "14AX (14')", length: 14, width: null, basePrice: 35000 },
+      { label: "17AX (17')", length: 17, width: null, basePrice: 42000 },
+      { label: "19DTAX (19')", length: 19, width: null, basePrice: 48000 },
+    ],
+  },
+  {
+    id: "hydropool-aquatrainer",
+    name: "AquaTrainer",
+    material: "Aquatic",
+    category: "Swim Spa",
+    installType: "Outdoor",
+    description: "Dedicated daily-swim focus with V-Twin adjustable current jets. Width/depth not yet confirmed, length matches model name.",
+    image: null,
+    sizes: [
+      { label: "14AX (14')", length: 14, width: null, basePrice: 37000 },
+      { label: "17AX (17')", length: 17, width: null, basePrice: 44000 },
+      { label: "19AX (19')", length: 19, width: null, basePrice: 50000 },
+    ],
+  },
+  {
+    id: "hydropool-executive",
+    name: "Executive",
+    material: "Executive",
+    category: "Swim Spa",
+    installType: "Outdoor",
+    description: "Top-of-line collection, shell design closest to an actual in-ground pool. Patented Current Collector and V-Twin jets. Width/depth not yet confirmed.",
+    image: null,
+    sizes: [
+      { label: "16EX (16')", length: 16, width: null, basePrice: 45000 },
+      { label: "19EX (19')", length: 19, width: null, basePrice: 52000 },
+    ],
+  },
   {
     id: "latham-select",
     name: "Latham Select",
@@ -326,11 +485,12 @@ const PRODUCTS = [
       { label: "Grecian 18' x 36'", shape: "Grecian", length: 36, width: 18, basePrice: 32500 },
     ],
   },
-];
+].map((p) => ({ category: "Pool", ...p }));
 
 // Safety check: flags a catalog entry that breaks the material/installType rule above.
+// Only applies to the Pool category, Hot Tub/Sauna/Swim Spa don't follow this rule.
 PRODUCTS.forEach((p) => {
-  if (p.installType !== "Inground" && p.material !== "Vinyl Liner") {
+  if (p.category === "Pool" && p.installType !== "Inground" && p.material !== "Vinyl Liner") {
     console.warn(`Catalog rule violation: "${p.name}" is ${p.material} but set to ${p.installType}. Only Vinyl Liner supports Above Ground or Semi Inground.`);
   }
 });
@@ -361,9 +521,9 @@ const FEATURES = [
   { id: "waterfall", name: "Waterfall feature", price: 5500, icon: Waves },
   { id: "ledge", name: "Tanning ledge", price: 4000, icon: Sun },
   { id: "lighting", name: "LED lighting package", price: 2200, icon: Lightbulb },
-  { id: "heater", name: "Gas heater", price: 3800, icon: Thermometer },
-  { id: "salt", name: "Saltwater system", price: 2500, icon: Droplet },
-  { id: "automation", name: "Smart automation", price: 3200, icon: Sparkles },
+  { id: "heater", name: "Gas heater", price: 3800, icon: Thermometer, equipmentPad: true },
+  { id: "salt", name: "Saltwater system", price: 2500, icon: Droplet, equipmentPad: true },
+  { id: "automation", name: "Smart automation", price: 3200, icon: Sparkles, equipmentPad: true },
   { id: "fence", name: "Safety fence", price: 2800, icon: ShieldCheck },
   { id: "swimup", name: "Swim-up bench seating", price: 3600, icon: Waves },
   { id: "autocover", name: "Auto cover ready", price: 4500, icon: ShieldCheck },
@@ -376,7 +536,10 @@ const LOGO_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAACVkAAAN8CAY
 // changes, etc). Flip this back to true to restore price displays everywhere.
 const SHOW_PRICING = false;
 
-const MATERIALS = ["All", "Gunite", "Fiberglass", "Vinyl Liner"];
+const CATEGORIES = ["Pool", "Hot Tub", "Sauna", "Swim Spa"];
+function materialsForCategory(cat) {
+  return ["All", ...Array.from(new Set(PRODUCTS.filter((p) => p.category === cat).map((p) => p.material)))];
+}
 const INSTALL_TYPES = ["Above Ground", "Semi Inground", "Inground"];
 
 function formatMoney(n) {
@@ -386,6 +549,7 @@ function formatMoney(n) {
 function PoolVisualizer() {
   const [step, setStep] = useState(0);
   const [photo, setPhoto] = useState(null);
+  const [category, setCategory] = useState("Pool");
   const [material, setMaterial] = useState("All");
   const [installType, setInstallType] = useState("All");
   const [productId, setProductId] = useState(PRODUCTS[0].id);
@@ -407,85 +571,48 @@ function PoolVisualizer() {
   const [scale, setScale] = useState(null); // { pixelsPerFootNatural, naturalWidth, naturalHeight }
   const [uploadError, setUploadError] = useState(null);
   const [photoDims, setPhotoDims] = useState(null); // { width, height } of the normalized photo
-  const [poolOffset, setPoolOffset] = useState({ x: 0, y: 0 }); // natural-pixel offset from default placement
-  const [poolRotation, setPoolRotation] = useState(0); // degrees
   const fileInputRef = useRef(null);
   const refImgRef = useRef(null);
-  const placementImgRef = useRef(null);
-  const dragStateRef = useRef(null);
 
   const waterFillPct = step === 0 ? 8 : step === 1 ? 50 : 100;
 
-  // Keep product/size/shape selections valid whenever the material/installType
-  // filters change. Without this, a customer could filter to a category that
-  // no longer includes their previously-selected product, leaving the app in
-  // an inconsistent state (nothing highlighted, stale shape/size data).
+  // Keep product/size/shape selections valid whenever the category/material/
+  // installType filters change. Without this, a customer could filter to a
+  // combination that no longer includes their previously-selected product,
+  // leaving the app in an inconsistent state (nothing highlighted, stale data).
   useEffect(() => {
-    const stillVisible = PRODUCTS.some((p) => {
+    const matches = (p) => {
+      if (p.category !== category) return false;
       if (material !== "All" && p.material !== material) return false;
-      if (material === "Vinyl Liner" && installType !== "All" && p.installType !== installType) return false;
-      return p.id === productId;
-    });
+      if (category === "Pool" && material === "Vinyl Liner" && installType !== "All" && p.installType !== installType) return false;
+      return true;
+    };
+    const stillVisible = PRODUCTS.some((p) => matches(p) && p.id === productId);
     if (!stillVisible) {
-      const firstMatch = PRODUCTS.find((p) => {
-        if (material !== "All" && p.material !== material) return false;
-        if (material === "Vinyl Liner" && installType !== "All" && p.installType !== installType) return false;
-        return true;
-      });
+      const firstMatch = PRODUCTS.find(matches);
       if (firstMatch) {
         setProductId(firstMatch.id);
         setSizeIndex(0);
         setShapeFilter(null);
-        setPoolOffset({ x: 0, y: 0 });
-        setPoolRotation(0);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [material, installType]);
+  }, [category, material, installType]);
+
+  function selectCategory(cat) {
+    setCategory(cat);
+    setMaterial("All");
+    setInstallType("All");
+  }
 
   function selectProduct(id) {
     setProductId(id);
     setSizeIndex(0);
     setShapeFilter(null);
-    setPoolOffset({ x: 0, y: 0 });
-    setPoolRotation(0);
   }
 
   function selectSize(i) {
     setSizeIndex(i);
-    setPoolOffset({ x: 0, y: 0 });
-    setPoolRotation(0);
-  }
-
-  function resetPlacement() {
-    setPoolOffset({ x: 0, y: 0 });
-    setPoolRotation(0);
-  }
-
-  function handlePlacementPointerDown(e) {
-    e.preventDefault();
-    dragStateRef.current = {
-      startClientX: e.clientX,
-      startClientY: e.clientY,
-      startOffset: { ...poolOffset },
-    };
-  }
-
-  function handlePlacementPointerMove(e) {
-    if (!dragStateRef.current || !placementImgRef.current) return;
-    const rect = placementImgRef.current.getBoundingClientRect();
-    if (!rect.width) return;
-    const scaleFactor = placementImgRef.current.naturalWidth / rect.width;
-    const dx = (e.clientX - dragStateRef.current.startClientX) * scaleFactor;
-    const dy = (e.clientY - dragStateRef.current.startClientY) * scaleFactor;
-    setPoolOffset({
-      x: dragStateRef.current.startOffset.x + dx,
-      y: dragStateRef.current.startOffset.y + dy,
-    });
-  }
-
-  function handlePlacementPointerUp() {
-    dragStateRef.current = null;
   }
 
   function handleFile(e) {
@@ -535,7 +662,6 @@ function PoolVisualizer() {
         setScale(null);
         setRefFeetInput("");
         setRefError(null);
-        resetPlacement();
       };
       img.onerror = () => {
         setUploadError("That file couldn't be processed as an image. Please try a different photo.");
@@ -548,13 +674,20 @@ function PoolVisualizer() {
   function handleRefImageClick(e) {
     if (refPoints.length >= 2 || !refImgRef.current) return;
     const img = refImgRef.current;
-    const rect = img.getBoundingClientRect();
-    const displayedX = e.clientX - rect.left;
-    const displayedY = e.clientY - rect.top;
-    const scaleX = img.naturalWidth / rect.width;
-    const scaleY = img.naturalHeight / rect.height;
-    const naturalX = displayedX * scaleX;
-    const naturalY = displayedY * scaleY;
+    const containerRect = img.getBoundingClientRect();
+    const visRect = getVisibleImageRect(img);
+    const contentX = e.clientX - visRect.left;
+    const contentY = e.clientY - visRect.top;
+    // Clicked inside a letterbox bar, not on the actual photo, ignore it.
+    if (contentX < 0 || contentY < 0 || contentX > visRect.width || contentY > visRect.height) return;
+    const scaleX = img.naturalWidth / visRect.width;
+    const scaleY = img.naturalHeight / visRect.height;
+    const naturalX = contentX * scaleX;
+    const naturalY = contentY * scaleY;
+    // The marker dot is positioned relative to the wrapping container, not
+    // the letterboxed content, so it needs the container-relative offset.
+    const displayedX = e.clientX - containerRect.left;
+    const displayedY = e.clientY - containerRect.top;
     setRefPoints((pts) => [...pts, { displayedX, displayedY, naturalX, naturalY }]);
   }
 
@@ -593,6 +726,34 @@ function PoolVisualizer() {
     setRefFeetInput("");
     setRefError(null);
     setScale(null);
+  }
+
+  // object-fit: contain can letterbox an image inside its box (empty bars on
+  // the sides or top/bottom) whenever the photo's aspect ratio doesn't match
+  // the box's. Using the raw element rect for coordinate math was the root
+  // cause of inconsistent drag/measurement behavior, this returns the actual
+  // visible photo content's rect instead.
+  function getVisibleImageRect(imgEl) {
+    const rect = imgEl.getBoundingClientRect();
+    const naturalW = imgEl.naturalWidth;
+    const naturalH = imgEl.naturalHeight;
+    if (!naturalW || !naturalH || !rect.width || !rect.height) {
+      return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+    }
+    const boxRatio = rect.width / rect.height;
+    const imgRatio = naturalW / naturalH;
+    let width = rect.width;
+    let height = rect.height;
+    let offsetX = 0;
+    let offsetY = 0;
+    if (boxRatio > imgRatio) {
+      width = rect.height * imgRatio;
+      offsetX = (rect.width - width) / 2;
+    } else {
+      height = rect.width / imgRatio;
+      offsetY = (rect.height - height) / 2;
+    }
+    return { left: rect.left + offsetX, top: rect.top + offsetY, width, height };
   }
 
   function toggleFeature(id) {
@@ -816,48 +977,79 @@ function smoothClosedPathData(points) {
     setGeneratedImage(null);
 
     try {
-      const featureNames = features.map((id) => FEATURES.find((f) => f.id === id).name).join(", ");
-      const shapeKey = selectedSize.shape || product.shape;
-      const canDrawOutline = shapeKey && selectedSize.length && selectedSize.width && photoDims;
-
-      let sourcePhoto = photo;
-      if (canDrawOutline) {
-        const pxPerFt = scale ? scale.pixelsPerFootNatural : photoDims.width / 60;
-        sourcePhoto = await buildAnnotatedPhoto(
-          photo, photoDims.width, photoDims.height, pxPerFt,
-          shapeKey, selectedSize.length, selectedSize.width,
-          poolOffset.x, poolOffset.y, poolRotation
-        );
-      }
-
+      const sourcePhoto = photo;
       const match = sourcePhoto.match(/^data:(image\/[a-zA-Z]+);base64,(.*)$/);
       const mimeType = match ? match[1] : "image/jpeg";
       const base64Data = match ? match[2] : sourcePhoto.split(",")[1];
 
-      const installTypeInstruction =
-        product.installType === "Above Ground"
-          ? "Add an above-ground swimming pool. The entire pool wall must sit on top of the existing ground surface, fully visible from the outside (typically 48\"-54\" tall), with no part of the pool recessed into the ground. It should look like a self-contained round or oval structure standing on the lawn or a support pad, not sunken in."
-          : product.installType === "Semi Inground"
-          ? "Add a semi-inground swimming pool (Stealth-style steel wall construction). Most of the pool wall is buried below grade, but the top of the wall must protrude visibly above the surrounding ground level, roughly 6 to 36 inches of exposed wall showing above grade, not flush with the yard like a fully in-ground pool. This exposed wall is usually a solid steel or composite panel, sometimes later covered with decking, stone, or landscaping, but for this visualization show it as a visible raised wall around the pool's perimeter rising out of the ground."
-          : "Add a fully in-ground swimming pool. The water line and coping sit flush with the surrounding grade, with no wall or structure protruding above the ground level.";
-
-      const rotationNote = poolRotation
-        ? ` The customer rotated the outline ${Math.abs(poolRotation)} degrees ${poolRotation > 0 ? "clockwise" : "counter-clockwise"} from the default orientation, respect that same orientation in the final result.`
+      const scaleHint = scale && photoDims
+        ? (() => {
+            const photoWidthFeet = photoDims.width / scale.pixelsPerFootNatural;
+            const itemWidthFeet = selectedSize.width;
+            const widthPct = itemWidthFeet ? Math.round((itemWidthFeet / photoWidthFeet) * 100) : null;
+            return widthPct
+              ? `Scale reference: based on a measurement the customer marked in this photo, the full photo width spans approximately ${Math.round(photoWidthFeet)} ft in real life. Size the item so its ${itemWidthFeet} ft width occupies roughly ${widthPct}% of the photo's horizontal frame, scaled and positioned realistically, matching the photo's actual perspective and vanishing point rather than looking flat or pasted on.`
+              : "";
+          })()
         : "";
 
-      const sizeShapeInstruction = canDrawOutline
-        ? `A bright green dashed outline has been drawn directly on this photo marking the ${scale ? "exact" : "approximate"} size, shape, and position where the pool should go${scale ? ", based on the customer's real-world measurements" : " (the customer has not provided a real-world scale reference yet, so treat this as a reasonable approximation, not a precise measurement)"}. Replace everything inside that green-outlined area with a photorealistic pool matching that outline's shape and size precisely, do not resize or reshape it.${rotationNote} Completely remove the green outline color and dashed lines themselves from the final image, they must not be visible in the result.`
-        : `${shapeKey && SHAPE_GEOMETRY[shapeKey] ? `Pool shape (this is a hard requirement, do not default to a plain rectangle unless that is what's specified): ${shapeKey}. ${SHAPE_GEOMETRY[shapeKey]}` : ""}
-${selectedSize.length ? `Dimensions approximately ${selectedSize.length} ft by ${selectedSize.width} ft.` : "Custom shape, sized sensibly to fit the visible yard."}`;
+      let prompt;
 
-      const prompt = `Edit this backyard photo to realistically add a swimming pool.
+      if (category === "Pool") {
+        const poolFeatureNames = features
+          .map((id) => FEATURES.find((f) => f.id === id))
+          .filter((f) => f && !f.equipmentPad)
+          .map((f) => f.name)
+          .join(", ");
+        const equipmentFeatureNames = features
+          .map((id) => FEATURES.find((f) => f.id === id))
+          .filter((f) => f && f.equipmentPad)
+          .map((f) => f.name)
+          .join(", ");
+        const shapeKey = selectedSize.shape || product.shape;
+        const isNonRectangular = shapeKey && shapeKey !== "Rectangle";
+
+        const installTypeInstruction =
+          product.installType === "Above Ground"
+            ? "Add an above-ground swimming pool. The entire pool wall must sit on top of the existing ground surface, fully visible from the outside (typically 48\"-54\" tall), with no part of the pool recessed into the ground. It should look like a self-contained round or oval structure standing on the lawn or a support pad, not sunken in."
+            : product.installType === "Semi Inground"
+            ? "Add a semi-inground swimming pool (Stealth-style steel wall construction). Most of the pool wall is buried below grade, but the top of the wall must protrude visibly above the surrounding ground level, roughly 6 to 36 inches of exposed wall showing above grade, not flush with the yard like a fully in-ground pool. This exposed wall is usually a solid steel or composite panel, sometimes later covered with decking, stone, or landscaping, but for this visualization show it as a visible raised wall around the pool's perimeter rising out of the ground."
+            : "Add a fully in-ground swimming pool. The water line and coping sit flush with the surrounding grade, with no wall or structure protruding above the ground level.";
+
+        const sizeShapeInstruction = `${shapeKey && SHAPE_GEOMETRY[shapeKey] ? `Pool shape (this is a hard requirement, do not default to a plain rectangle unless that is what's specified): ${shapeKey}. ${SHAPE_GEOMETRY[shapeKey]}` : ""}
+${selectedSize.length ? `Dimensions approximately ${selectedSize.length} ft by ${selectedSize.width} ft.` : "Custom shape, sized sensibly to fit the visible yard."}
+${scaleHint}`;
+
+        const equipmentInstruction = equipmentFeatureNames
+          ? `The following are mechanical equipment, not visual pool features: ${equipmentFeatureNames}. Show them small and unobtrusive on their own modest concrete pad (roughly 4 to 6 feet), tucked near the house or along a fence line, away from the main pool view, never floating directly against the pool's wall or coping. They should be a minor background detail, not a visual focal point.`
+          : "";
+
+        prompt = `Edit this backyard photo to realistically add a swimming pool.
 ${installTypeInstruction}
-Pool model: ${product.name} (${product.material}, ${product.installType}), size: ${selectedSize.label}.
+Pool model: ${product.name} (${product.material}, ${product.installType}), size: ${selectedSize.label}, shape: ${shapeKey || "as described"}.
 ${sizeShapeInstruction}
 This design includes the following built-in amenities, and each one must be visibly present in the pool you draw, not just implied: ${product.description}
 Decking around the pool: ${deckingObj.name}.
-${featureNames ? `Additional features that must also be visibly present: ${featureNames}.` : ""}
-Match the existing lighting, camera angle, ground level, and perspective of the original photo exactly. Keep the house, landscaping, fences, and everything else in the photo unchanged. Photorealistic result, not a rendering or illustration.`;
+${poolFeatureNames ? `Additional visual pool features that must also be visibly present in or around the pool itself: ${poolFeatureNames}.` : ""}
+${equipmentInstruction}
+Match the existing lighting, camera angle, ground level, and perspective of the original photo exactly. Keep the house, landscaping, fences, and everything else in the photo unchanged. Photorealistic result, not a rendering or illustration.
+${isNonRectangular ? `Reminder: the pool's shape is ${shapeKey}, not a rectangle. Double-check the final result actually shows that shape before finishing.` : ""}`;
+      } else {
+        // Hot Tub, Sauna, Swim Spa: simpler "place this object in the space"
+        // prompt. No decking, no install-type wall logic, no pool amenities.
+        const settingNote =
+          category === "Sauna"
+            ? "This is an indoor product. Place it naturally within the room shown in the photo (matching the floor, walls, and lighting), not outdoors."
+            : "This is typically placed outdoors on a patio, deck, or a level pad near the house.";
+
+        prompt = `Edit this photo to realistically add a ${category.toLowerCase()}.
+Product: ${product.name} (${product.material} collection/brand), size: ${selectedSize.label}.
+${selectedSize.length ? `Dimensions approximately ${selectedSize.length} ft by ${selectedSize.width ? selectedSize.width + " ft" : "an appropriate width"}.` : "Sized sensibly to fit the visible space."}
+${scaleHint}
+${settingNote}
+Product details: ${product.description}
+Match the existing lighting, camera angle, and perspective of the original photo exactly. Keep everything else in the photo unchanged. Photorealistic result, not a rendering or illustration.`;
+      }
 
       let res;
       try {
@@ -906,8 +1098,9 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
   const activeShape = hasMultipleShapes ? (shapeFilter || selectedSize.shape || uniqueShapes[0]) : null;
   const sizesForActiveShape = hasMultipleShapes ? product.sizes.filter((s) => s.shape === activeShape) : sizeOptions;
   const visibleProducts = PRODUCTS.filter((p) => {
+    if (p.category !== category) return false;
     if (material !== "All" && p.material !== material) return false;
-    if (material === "Vinyl Liner" && installType !== "All" && p.installType !== installType) return false;
+    if (category === "Pool" && material === "Vinyl Liner" && installType !== "All" && p.installType !== installType) return false;
     return true;
   });
   const deckingObj = DECKING.find((d) => d.id === decking);
@@ -931,10 +1124,13 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
         <div className="mb-8">
           <img src={LOGO_DATA_URI} alt="Aloha Pools and Spas" style={{ height: 44, marginBottom: 16 }} />
           <h1 style={{ fontFamily: "var(--font-display)", color: "var(--foam)" }} className="text-3xl md:text-4xl font-semibold mb-2">
-            See it in your yard. Know what it costs.
+            See it in your yard.
           </h1>
-          <p style={{ color: "rgba(251,250,247,0.65)" }} className="text-sm md:text-base max-w-2xl">
-            Upload a photo of your backyard, pick a pool from our lineup, and get a visual preview alongside a real-world price range.
+          <p style={{ color: "rgba(251,250,247,0.65)" }} className="text-sm md:text-base max-w-2xl mb-1">
+            Upload a photo, pick what you're adding, and preview it in your own space.
+          </p>
+          <p style={{ color: "rgba(251,250,247,0.4)" }} className="text-xs max-w-2xl">
+            This is an AI-generated concept, not a final design, results can vary. A clear, well-lit photo with plenty of open space to work with gives the best results.
           </p>
         </div>
 
@@ -1063,87 +1259,26 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
         {step === 1 && (
           <div className="pv-fade-in grid md:grid-cols-2 gap-6">
             <div>
-              {photo && (() => {
-                const shapeKeyForPlacement = selectedSize.shape || product.shape;
-                const canPlace = shapeKeyForPlacement && selectedSize.length && selectedSize.width && photoDims;
-                if (!canPlace) {
-                  return <img src={photo} alt="Your backyard" className="rounded-xl w-full object-cover mb-4" style={{ maxHeight: 180 }} />;
-                }
-                const naturalW = photoDims.width;
-                const naturalH = photoDims.height;
-                const pxPerFt = scale ? scale.pixelsPerFootNatural : naturalW / 60; // approximate fallback when no scale set
-                const outline = buildOutlineShape(shapeKeyForPlacement, selectedSize.length, selectedSize.width, pxPerFt, naturalW, naturalH, poolOffset.x, poolOffset.y);
-                const strokeW = Math.max(3, naturalW * 0.003);
-                return (
-                  <div className="mb-4">
-                    <div
-                      className="relative rounded-xl overflow-hidden"
-                      style={{ touchAction: "none", background: "#000" }}
-                      onPointerMove={handlePlacementPointerMove}
-                      onPointerUp={handlePlacementPointerUp}
-                      onPointerLeave={handlePlacementPointerUp}
-                    >
-                      <img ref={placementImgRef} src={photo} alt="Your backyard" className="w-full block" style={{ maxHeight: 260, objectFit: "contain", margin: "0 auto" }} />
-                      <svg
-                        className="absolute top-0 left-0 w-full h-full"
-                        viewBox={`0 0 ${naturalW} ${naturalH}`}
-                        preserveAspectRatio="xMidYMid meet"
-                        style={{ touchAction: "none" }}
-                      >
-                        <g transform={outline.pivot ? `rotate(${poolRotation} ${outline.pivot.x} ${outline.pivot.y})` : undefined}>
-                          {outline.type === "ellipse" && (
-                            <ellipse cx={outline.cx} cy={outline.cy} rx={outline.rx} ry={outline.ry}
-                              fill="rgba(57,255,20,0.3)" stroke="#39FF14" strokeWidth={strokeW} strokeDasharray="10 6"
-                              onPointerDown={handlePlacementPointerDown} style={{ cursor: "grab" }} />
-                          )}
-                          {outline.type === "path" && (
-                            <>
-                              <path d={outline.d} fill="rgba(57,255,20,0.3)" stroke="#39FF14" strokeWidth={strokeW} strokeDasharray="10 6"
-                                onPointerDown={handlePlacementPointerDown} style={{ cursor: "grab" }} />
-                              {outline.innerD && (
-                                <path d={outline.innerD} fill="rgba(255,255,255,0.35)" stroke="#39FF14" strokeWidth={Math.max(2, naturalW * 0.002)} style={{ pointerEvents: "none" }} />
-                              )}
-                            </>
-                          )}
-                          {outline.type === "polygon" && (
-                            <polygon points={outline.points.map((p) => p.join(",")).join(" ")}
-                              fill="rgba(57,255,20,0.3)" stroke="#39FF14" strokeWidth={strokeW} strokeDasharray="10 6"
-                              onPointerDown={handlePlacementPointerDown} style={{ cursor: "grab" }} />
-                          )}
-                        </g>
-                      </svg>
-                    </div>
-                    <div className="flex items-center justify-between mt-2">
-                      <p className="text-xs" style={{ color: "rgba(251,250,247,0.5)" }}>
-                        {scale ? "Drag the outline to position your pool." : "Approximate placement, set a scale on the previous step for accurate sizing."}
-                      </p>
-                      <button onClick={resetPlacement} className="text-xs flex items-center gap-1" style={{ color: "var(--aqua-light)" }}>
-                        <RotateCcw size={12} /> Reset
-                      </button>
-                    </div>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs" style={{ color: "rgba(251,250,247,0.5)" }}>Rotate</span>
-                      <input
-                        type="range" min="-180" max="180" value={poolRotation}
-                        onChange={(e) => setPoolRotation(Number(e.target.value))}
-                        className="flex-1"
-                        style={{ touchAction: "none", minHeight: 24 }}
-                      />
-                      <span className="text-xs pv-mono" style={{ color: "var(--aqua-light)", width: 40, textAlign: "right" }}>{poolRotation}\u00b0</span>
-                    </div>
-                  </div>
-                );
-              })()}
-              <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Choose a pool</p>
+              {photo && <img src={photo} alt="Your backyard" className="rounded-xl w-full object-cover mb-4" style={{ maxHeight: 180 }} />}
+              <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>What are you adding?</p>
+              <div className="flex gap-2 mb-4 flex-wrap">
+                {CATEGORIES.map((c) => (
+                  <button key={c} onClick={() => selectCategory(c)} className={`pv-tab rounded-full px-3 py-1.5 text-xs font-semibold ${category === c ? "active" : ""}`}
+                    style={category === c ? {} : { background: "rgba(233,131,46,0.1)", color: "var(--gold)" }}>
+                    {c}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Choose a {category === "Pool" ? "pool" : category.toLowerCase()}</p>
               <div className="flex gap-2 mb-3 flex-wrap">
-                {MATERIALS.map((m) => (
+                {materialsForCategory(category).map((m) => (
                   <button key={m} onClick={() => { setMaterial(m); setInstallType("All"); }} className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${material === m ? "active" : ""}`}
                     style={material === m ? {} : { background: "rgba(111,168,208,0.1)", color: "var(--aqua-light)" }}>
                     {m}
                   </button>
                 ))}
               </div>
-              {material === "Vinyl Liner" && (
+              {category === "Pool" && material === "Vinyl Liner" && (
                 <div className="flex gap-2 mb-3 flex-wrap">
                   {["All", ...INSTALL_TYPES].map((t) => (
                     <button key={t} onClick={() => setInstallType(t)} className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${installType === t ? "active" : ""}`}
@@ -1189,7 +1324,6 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
                           setShapeFilter(shape);
                           const firstOfShape = product.sizes.findIndex((s) => s.shape === shape);
                           if (firstOfShape >= 0) setSizeIndex(firstOfShape);
-                          resetPlacement();
                         }}
                         className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${activeShape === shape ? "active" : ""}`}
                         style={activeShape === shape ? {} : { background: "rgba(111,168,208,0.1)", color: "var(--aqua-light)" }}
@@ -1221,34 +1355,38 @@ Match the existing lighting, camera angle, ground level, and perspective of the 
             </div>
 
             <div>
-              <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Decking</p>
-              <div className="grid grid-cols-2 gap-2 mb-5">
-                {DECKING.map((d) => (
-                  <div key={d.id} onClick={() => setDecking(d.id)} className={`pv-card pv-select-ring rounded-xl p-3 cursor-pointer border ${decking === d.id ? "active" : ""}`}
-                    style={{ borderColor: "rgba(111,168,208,0.15)" }}>
-                    <p style={{ color: "var(--foam)" }} className="text-sm font-medium">{d.name}</p>
-                    {SHOW_PRICING && <p style={{ color: "var(--aqua-light)" }} className="pv-mono text-xs">{d.price > 0 ? `+${formatMoney(d.price)}` : "Included"}</p>}
-                  </div>
-                ))}
-              </div>
-
-              <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Add-ons</p>
-              <div className="grid grid-cols-2 gap-2 mb-6">
-                {FEATURES.map((f) => {
-                  const IconC = f.icon;
-                  const active = features.includes(f.id);
-                  return (
-                    <div key={f.id} onClick={() => toggleFeature(f.id)} className={`pv-card pv-select-ring rounded-xl p-3 cursor-pointer border flex items-start gap-2 ${active ? "active" : ""}`}
-                      style={{ borderColor: "rgba(111,168,208,0.15)" }}>
-                      <IconC size={16} color="var(--aqua-light)" style={{ marginTop: 2 }} />
-                      <div>
-                        <p style={{ color: "var(--foam)" }} className="text-sm font-medium leading-tight">{f.name}</p>
-                        {SHOW_PRICING && <p style={{ color: "var(--aqua-light)" }} className="pv-mono text-xs">+{formatMoney(f.price)}</p>}
+              {category === "Pool" && (
+                <>
+                  <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Decking</p>
+                  <div className="grid grid-cols-2 gap-2 mb-5">
+                    {DECKING.map((d) => (
+                      <div key={d.id} onClick={() => setDecking(d.id)} className={`pv-card pv-select-ring rounded-xl p-3 cursor-pointer border ${decking === d.id ? "active" : ""}`}
+                        style={{ borderColor: "rgba(111,168,208,0.15)" }}>
+                        <p style={{ color: "var(--foam)" }} className="text-sm font-medium">{d.name}</p>
+                        {SHOW_PRICING && <p style={{ color: "var(--aqua-light)" }} className="pv-mono text-xs">{d.price > 0 ? `+${formatMoney(d.price)}` : "Included"}</p>}
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    ))}
+                  </div>
+
+                  <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Add-ons</p>
+                  <div className="grid grid-cols-2 gap-2 mb-6">
+                    {FEATURES.map((f) => {
+                      const IconC = f.icon;
+                      const active = features.includes(f.id);
+                      return (
+                        <div key={f.id} onClick={() => toggleFeature(f.id)} className={`pv-card pv-select-ring rounded-xl p-3 cursor-pointer border flex items-start gap-2 ${active ? "active" : ""}`}
+                          style={{ borderColor: "rgba(111,168,208,0.15)" }}>
+                          <IconC size={16} color="var(--aqua-light)" style={{ marginTop: 2 }} />
+                          <div>
+                            <p style={{ color: "var(--foam)" }} className="text-sm font-medium leading-tight">{f.name}</p>
+                            {SHOW_PRICING && <p style={{ color: "var(--aqua-light)" }} className="pv-mono text-xs">+{formatMoney(f.price)}</p>}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
 
               <div className="flex justify-between items-center">
                 <button onClick={() => setStep(0)} className="text-sm flex items-center gap-1" style={{ color: "rgba(251,250,247,0.6)" }}>
