@@ -592,6 +592,7 @@ function PoolVisualizer() {
   const [leadSubmitted, setLeadSubmitted] = useState(false);
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadSubmitError, setLeadSubmitError] = useState(null);
+  const [leadDeliveryFailed, setLeadDeliveryFailed] = useState(false); // true if the info could not be sent; preview still unlocks
   const [leadName, setLeadName] = useState("");
   const [leadEmail, setLeadEmail] = useState("");
   const [leadPhone, setLeadPhone] = useState("");
@@ -812,7 +813,10 @@ function PoolVisualizer() {
       setLeadSubmitted(true);
     } catch (err) {
       console.error("Lead form submission error:", err);
-      setLeadSubmitError("Something went wrong sending your info. Please try again, or call us directly.");
+      // Do not hold the customer's preview hostage to a backend problem. Unlock
+      // it, but be honest on screen that their info was NOT sent.
+      setLeadDeliveryFailed(true);
+      setLeadSubmitted(true);
     }
     setLeadSubmitting(false);
   }
@@ -1600,8 +1604,17 @@ Match the existing lighting, camera angle, and perspective of the original photo
                   </div>
 
                   <div className="pv-card rounded-xl p-5 mt-4 text-center">
-                    <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Thanks, {leadName.split(" ")[0] || "there"}!</p>
-                    <p style={{ color: "rgba(251,250,247,0.6)" }} className="text-sm">An Aloha Pools design specialist will follow up soon to schedule your on-site consultation.</p>
+                    {leadDeliveryFailed ? (
+                      <>
+                        <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Here's your preview!</p>
+                        <p style={{ color: "rgba(251,250,247,0.6)" }} className="text-sm">We had trouble saving your contact info. To talk with a design specialist, please call Aloha Pools at 731-885-2020.</p>
+                      </>
+                    ) : (
+                      <>
+                        <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Thanks, {leadName.split(" ")[0] || "there"}!</p>
+                        <p style={{ color: "rgba(251,250,247,0.6)" }} className="text-sm">An Aloha Pools design specialist will follow up soon to schedule your on-site consultation.</p>
+                      </>
+                    )}
                   </div>
 
                   <div className="flex flex-col gap-2 mt-4">
