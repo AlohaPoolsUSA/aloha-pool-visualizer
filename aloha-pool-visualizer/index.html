@@ -49,6 +49,22 @@
 </head>
 <body>
 <div id="root"></div>
+
+<!--
+  Netlify Forms only detects forms present in the static HTML at deploy time.
+  Since this whole app is rendered by JavaScript, the real form the customer
+  sees doesn't exist in the raw HTML, so this hidden duplicate exists purely
+  so Netlify's bots register the "lead-capture" form name and fields. The
+  actual submission happens via a fetch() call from the React form below,
+  formatted to match what Netlify expects.
+-->
+<form name="lead-capture" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input type="text" name="name" />
+  <input type="email" name="email" />
+  <input type="tel" name="phone" />
+  <input type="text" name="pool" />
+  <input type="text" name="bot-field" />
+</form>
 <script type="text/babel" data-presets="react">
 const { useState, useRef, useEffect } = React;
 
@@ -106,46 +122,58 @@ const PRODUCTS = [
   // HOT TUB, SAUNA, and SWIM SPA entries below. Each needs a "category" field
   // (Pool entries default to "Pool" automatically further down).
   // ==========================================================================
-  {
-    id: "hotspring",
-    name: "Hotspring",
-    material: "Hotspring",
-    category: "Hot Tub",
-    installType: "Outdoor",
-    description: "PENDING RESEARCH: specific Hotspring model names and sizes have not been confirmed yet. Placeholder entry only.",
-    image: null,
-    sizes: [{ label: "Model TBD", isCustom: true, basePrice: 9000 }],
-  },
-  {
-    id: "caldera",
-    name: "Caldera",
-    material: "Caldera",
-    category: "Hot Tub",
-    installType: "Outdoor",
-    description: "PENDING RESEARCH: specific Caldera model names and sizes have not been confirmed yet. Placeholder entry only.",
-    image: null,
-    sizes: [{ label: "Model TBD", isCustom: true, basePrice: 9000 }],
-  },
-  {
-    id: "freeflow",
-    name: "Freeflow",
-    material: "Freeflow",
-    category: "Hot Tub",
-    installType: "Outdoor",
-    description: "PENDING RESEARCH: specific Freeflow model names and sizes have not been confirmed yet. Placeholder entry only.",
-    image: null,
-    sizes: [{ label: "Model TBD", isCustom: true, basePrice: 7000 }],
-  },
-  {
-    id: "aloha-white-label",
-    name: "Aloha White Label",
-    material: "Aloha White Label",
-    category: "Hot Tub",
-    installType: "Outdoor",
-    description: "PENDING RESEARCH: specific Aloha White Label model names and sizes have not been confirmed yet. Placeholder entry only.",
-    image: null,
-    sizes: [{ label: "Model TBD", isCustom: true, basePrice: 6000 }],
-  },
+  { id: "ht-aloha-collection-532l", name: "Aloha Collection 532L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-aloha-collection-735", name: "Aloha Collection 735", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "7 ft x 7 ft", length: 7, width: 7, basePrice: 0 }] },
+  { id: "ht-aloha-collection-735l", name: "Aloha Collection 735L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-aloha-collection-772", name: "Aloha Collection 772", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-aloha-collection-772l", name: "Aloha Collection 772L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-aptos-premier", name: "Aptos Premier", material: "Freeflow", collection: "Premier Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Premier Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-aria", name: "Aria", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-aventine", name: "Aventine", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "5.33 ft x 5.33 ft", length: 5.33, width: 5.33, basePrice: 0 }] },
+  { id: "ht-azure", name: "Azure", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-azure-premier", name: "Azure Premier", material: "Freeflow", collection: "Premier Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Premier Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-beam", name: "Beam", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-cantabria", name: "Cantabria", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-cascina", name: "Cascina", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-celio", name: "Celio", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "7 ft x 5.42 ft", length: 7, width: 5.42, basePrice: 0 }] },
+  { id: "ht-envoy", name: "Envoy", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-excursion", name: "Excursion", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-excursion-premier", name: "Excursion Premier", material: "Freeflow", collection: "Premier Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Premier Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-flair", name: "Flair", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-flash", name: "Flash", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-florence", name: "Florence", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-geneva", name: "Geneva", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "7.42 ft x 7.42 ft", length: 7.42, width: 7.42, basePrice: 0 }] },
+  { id: "ht-grandee", name: "Grandee", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-jetsetter", name: "Jetsetter", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-jetsetter-lx", name: "Jetsetter LX", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-kauai", name: "Kauai", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-makena", name: "Makena", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-marino", name: "Marino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-martinique", name: "Martinique", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-mini", name: "Mini", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-monterey", name: "Monterey", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-monterey-premier", name: "Monterey Premier", material: "Freeflow", collection: "Premier Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Premier Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-niagara", name: "Niagara", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "7.42 ft x 7.42 ft", length: 7.42, width: 7.42, basePrice: 0 }] },
+  { id: "ht-pace", name: "Pace", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-palatino", name: "Palatino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-prism", name: "Prism", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-prodigy", name: "Prodigy", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-pulse", name: "Pulse", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-ravello", name: "Ravello", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-relay", name: "Relay", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-reunion", name: "Reunion", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-rhythm", name: "Rhythm", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-salina", name: "Salina", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-seychelles", name: "Seychelles", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-sovereign", name: "Sovereign", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-stride", name: "Stride", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-sx", name: "SX", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-tahitian", name: "Tahitian", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "7 ft x 7 ft", length: 7, width: 7, basePrice: 0 }] },
+  { id: "ht-tarino", name: "Tarino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-tristar", name: "Tristar", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-tx", name: "TX", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-vanguard", name: "Vanguard", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
+  { id: "ht-vanto", name: "Vanto", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
   {
     id: "tylo-reflection",
     name: "Reflection",
@@ -552,6 +580,7 @@ function PoolVisualizer() {
   const [category, setCategory] = useState("Pool");
   const [material, setMaterial] = useState("All");
   const [installType, setInstallType] = useState("All");
+  const [collection, setCollection] = useState("All"); // Hot Tub collections (Utopia, Highlife, etc)
   const [productId, setProductId] = useState(PRODUCTS[0].id);
   const [sizeIndex, setSizeIndex] = useState(0);
   const [shapeFilter, setShapeFilter] = useState(null);
@@ -560,8 +589,9 @@ function PoolVisualizer() {
   const [processing, setProcessing] = useState(false);
   const [generatedImage, setGeneratedImage] = useState(null);
   const [generationError, setGenerationError] = useState(null);
-  const [showLeadForm, setShowLeadForm] = useState(false);
   const [leadSubmitted, setLeadSubmitted] = useState(false);
+  const [leadSubmitting, setLeadSubmitting] = useState(false);
+  const [leadSubmitError, setLeadSubmitError] = useState(null);
   const [leadName, setLeadName] = useState("");
   const [leadEmail, setLeadEmail] = useState("");
   const [leadPhone, setLeadPhone] = useState("");
@@ -585,6 +615,7 @@ function PoolVisualizer() {
       if (p.category !== category) return false;
       if (material !== "All" && p.material !== material) return false;
       if (category === "Pool" && material === "Vinyl Liner" && installType !== "All" && p.installType !== installType) return false;
+      if (category === "Hot Tub" && collection !== "All" && p.collection !== collection) return false;
       return true;
     };
     const stillVisible = PRODUCTS.some((p) => matches(p) && p.id === productId);
@@ -597,12 +628,13 @@ function PoolVisualizer() {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category, material, installType]);
+  }, [category, material, installType, collection]);
 
   function selectCategory(cat) {
     setCategory(cat);
     setMaterial("All");
     setInstallType("All");
+    setCollection("All");
   }
 
   function selectProduct(id) {
@@ -754,6 +786,35 @@ function PoolVisualizer() {
       offsetY = (rect.height - height) / 2;
     }
     return { left: rect.left + offsetX, top: rect.top + offsetY, width, height };
+  }
+
+  async function submitLead() {
+    setLeadSubmitError(null);
+    if (!leadName.trim() || !leadEmail.trim()) return;
+    setLeadSubmitting(true);
+    try {
+      const body = new URLSearchParams({
+        "form-name": "lead-capture",
+        name: leadName.trim(),
+        email: leadEmail.trim(),
+        phone: leadPhone.trim(),
+        pool: `${product.name} (${selectedSize.label})`,
+        "bot-field": "",
+      }).toString();
+      const res = await fetch("/", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body,
+      });
+      if (!res.ok) {
+        throw new Error(`Form submission failed (${res.status})`);
+      }
+      setLeadSubmitted(true);
+    } catch (err) {
+      console.error("Lead form submission error:", err);
+      setLeadSubmitError("Something went wrong sending your info. Please try again, or call us directly.");
+    }
+    setLeadSubmitting(false);
   }
 
   function toggleFeature(id) {
@@ -1008,6 +1069,7 @@ function smoothClosedPathData(points) {
           .join(", ");
         const shapeKey = selectedSize.shape || product.shape;
         const isNonRectangular = shapeKey && shapeKey !== "Rectangle";
+        const hasSpa = features.includes("spa");
 
         const installTypeInstruction =
           product.installType === "Above Ground"
@@ -1016,24 +1078,35 @@ function smoothClosedPathData(points) {
             ? "Add a semi-inground swimming pool (Stealth-style steel wall construction). Most of the pool wall is buried below grade, but the top of the wall must protrude visibly above the surrounding ground level, roughly 6 to 36 inches of exposed wall showing above grade, not flush with the yard like a fully in-ground pool. This exposed wall is usually a solid steel or composite panel, sometimes later covered with decking, stone, or landscaping, but for this visualization show it as a visible raised wall around the pool's perimeter rising out of the ground."
             : "Add a fully in-ground swimming pool. The water line and coping sit flush with the surrounding grade, with no wall or structure protruding above the ground level.";
 
-        const sizeShapeInstruction = `${shapeKey && SHAPE_GEOMETRY[shapeKey] ? `Pool shape (this is a hard requirement, do not default to a plain rectangle unless that is what's specified): ${shapeKey}. ${SHAPE_GEOMETRY[shapeKey]}` : ""}
-${selectedSize.length ? `Dimensions approximately ${selectedSize.length} ft by ${selectedSize.width} ft.` : "Custom shape, sized sensibly to fit the visible yard."}
+        const shapeLeadInstruction = isNonRectangular
+          ? `CRITICAL SHAPE REQUIREMENT, follow this before anything else: the pool's footprint is ${shapeKey}, NOT a rectangle. ${SHAPE_GEOMETRY[shapeKey] || ""} Many common pool photos default to a plain rectangle, that is wrong here, actively resist that default. The final image must clearly show the ${shapeKey} outline when viewed from above or at an angle, with every corner and bend intact.`
+          : "";
+
+        const spaPlacementInstruction = hasSpa
+          ? isNonRectangular
+            ? `The attached spa must be positioned at one end of the ${shapeKey} footprint (for an L-shape, place it at the end of the shorter arm), raised slightly above the main pool and connected to it, WITHOUT smoothing the overall pool shape into a plain rectangle to accommodate the spa. The spa is a small addition to the existing ${shapeKey} shape, it does not replace or override that shape.`
+            : `Include a raised spa attached to one end of the pool, connected to the main body.`
+          : "";
+
+        const sizeShapeInstruction = `${selectedSize.length ? `Dimensions approximately ${selectedSize.length} ft by ${selectedSize.width} ft.` : "Custom shape, sized sensibly to fit the visible yard."}
 ${scaleHint}`;
 
         const equipmentInstruction = equipmentFeatureNames
           ? `The following are mechanical equipment, not visual pool features: ${equipmentFeatureNames}. Show them small and unobtrusive on their own modest concrete pad (roughly 4 to 6 feet), tucked near the house or along a fence line, away from the main pool view, never floating directly against the pool's wall or coping. They should be a minor background detail, not a visual focal point.`
           : "";
 
-        prompt = `Edit this backyard photo to realistically add a swimming pool.
+        prompt = `${shapeLeadInstruction}
+Edit this backyard photo to realistically add a swimming pool.
 ${installTypeInstruction}
 Pool model: ${product.name} (${product.material}, ${product.installType}), size: ${selectedSize.label}, shape: ${shapeKey || "as described"}.
 ${sizeShapeInstruction}
 This design includes the following built-in amenities, and each one must be visibly present in the pool you draw, not just implied: ${product.description}
 Decking around the pool: ${deckingObj.name}.
 ${poolFeatureNames ? `Additional visual pool features that must also be visibly present in or around the pool itself: ${poolFeatureNames}.` : ""}
+${spaPlacementInstruction}
 ${equipmentInstruction}
 Match the existing lighting, camera angle, ground level, and perspective of the original photo exactly. Keep the house, landscaping, fences, and everything else in the photo unchanged. Photorealistic result, not a rendering or illustration.
-${isNonRectangular ? `Reminder: the pool's shape is ${shapeKey}, not a rectangle. Double-check the final result actually shows that shape before finishing.` : ""}`;
+${isNonRectangular ? `Final check before finishing: does the pool have a visible ${shapeKey} bend/curve, or did it end up as a plain rectangle? If it's a rectangle, that is incorrect, redraw the ${shapeKey} shape.` : ""}`;
       } else {
         // Hot Tub, Sauna, Swim Spa: simpler "place this object in the space"
         // prompt. No decking, no install-type wall logic, no pool amenities.
@@ -1101,6 +1174,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
     if (p.category !== category) return false;
     if (material !== "All" && p.material !== material) return false;
     if (category === "Pool" && material === "Vinyl Liner" && installType !== "All" && p.installType !== installType) return false;
+    if (category === "Hot Tub" && collection !== "All" && p.collection !== collection) return false;
     return true;
   });
   const deckingObj = DECKING.find((d) => d.id === decking);
@@ -1272,12 +1346,22 @@ Match the existing lighting, camera angle, and perspective of the original photo
               <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Choose a {category === "Pool" ? "pool" : category.toLowerCase()}</p>
               <div className="flex gap-2 mb-3 flex-wrap">
                 {materialsForCategory(category).map((m) => (
-                  <button key={m} onClick={() => { setMaterial(m); setInstallType("All"); }} className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${material === m ? "active" : ""}`}
+                  <button key={m} onClick={() => { setMaterial(m); setInstallType("All"); setCollection("All"); }} className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${material === m ? "active" : ""}`}
                     style={material === m ? {} : { background: "rgba(111,168,208,0.1)", color: "var(--aqua-light)" }}>
                     {m}
                   </button>
                 ))}
               </div>
+              {category === "Hot Tub" && material !== "All" && (
+                <div className="flex gap-2 mb-3 flex-wrap">
+                  {["All", ...Array.from(new Set(PRODUCTS.filter((p) => p.category === "Hot Tub" && p.material === material).map((p) => p.collection)))].map((c) => (
+                    <button key={c} onClick={() => setCollection(c)} className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${collection === c ? "active" : ""}`}
+                      style={collection === c ? {} : { background: "rgba(233,131,46,0.08)", color: "var(--gold)" }}>
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              )}
               {category === "Pool" && material === "Vinyl Liner" && (
                 <div className="flex gap-2 mb-3 flex-wrap">
                   {["All", ...INSTALL_TYPES].map((t) => (
@@ -1414,8 +1498,15 @@ Match the existing lighting, camera angle, and perspective of the original photo
             <div className="md:col-span-3">
               <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Preview</p>
               <div className="pv-card rounded-2xl overflow-hidden relative">
-                {generatedImage ? (
+                {generatedImage && leadSubmitted ? (
                   <img src={generatedImage} alt="AI-generated pool concept" className="w-full object-cover" style={{ maxHeight: 360 }} />
+                ) : generatedImage && !leadSubmitted ? (
+                  <>
+                    <img src={generatedImage} alt="Your personalized preview" className="w-full object-cover" style={{ maxHeight: 360, filter: "blur(18px)", transform: "scale(1.05)" }} />
+                    <div className="absolute inset-0 flex items-center justify-center" style={{ background: "rgba(10,10,10,0.45)" }}>
+                      <p className="text-sm font-medium px-4 text-center" style={{ color: "var(--foam)" }}>Your preview is ready, enter your info to see it &rarr;</p>
+                    </div>
+                  </>
                 ) : (
                   <>
                     {photo && <img src={photo} alt="Your backyard with pool concept" className="w-full object-cover" style={{ maxHeight: 360 }} />}
@@ -1439,8 +1530,10 @@ Match the existing lighting, camera angle, and perspective of the original photo
                 </div>
               )}
               <p style={{ color: "rgba(251,250,247,0.5)" }} className="text-xs mt-3 leading-relaxed">
-                {generatedImage
+                {generatedImage && leadSubmitted
                   ? "AI-generated composite based on your photo and selections below."
+                  : generatedImage
+                  ? "Enter your contact info to unlock your personalized preview."
                   : generationError
                   ? "You can adjust your design and try again, or go back and choose a different photo."
                   : `This is your uploaded photo standing in for the generated image. ${product.name} (${selectedSize.label}) with ${deckingObj.name.toLowerCase()} decking${features.length > 0 ? ` and ${features.map((id) => FEATURES.find((f) => f.id === id).name.toLowerCase()).join(", ")}` : ""} would be composited here.`}
@@ -1448,49 +1541,10 @@ Match the existing lighting, camera angle, and perspective of the original photo
             </div>
 
             <div className="md:col-span-2">
-              {SHOW_PRICING && (
-                <>
-                  <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Estimate</p>
-                  <div className="pv-card-light rounded-2xl p-5">
-                    <div className="mb-4">
-                      {lineItems.map((item, i) => (
-                        <div key={i} className="flex justify-between text-sm py-1.5" style={{ borderBottom: i < lineItems.length - 1 ? "1px solid rgba(18,36,42,0.08)" : "none" }}>
-                          <span style={{ color: "var(--ink)" }}>{item.label}</span>
-                          <span className="pv-mono" style={{ color: "var(--ink)" }}>{formatMoney(item.price)}</span>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="pt-3" style={{ borderTop: "2px solid rgba(18,36,42,0.15)" }}>
-                      <p className="text-xs mb-1" style={{ color: "rgba(18,36,42,0.6)" }}>Estimated project range</p>
-                      <p className="pv-mono text-2xl font-semibold" style={{ color: "var(--deep)" }}>
-                        {formatMoney(lowEnd)} - {formatMoney(highEnd)}
-                      </p>
-                      <p className="text-xs mt-2" style={{ color: "rgba(18,36,42,0.55)" }}>
-                        Placeholder pricing logic. Site prep, permits, and local conditions can move the final number.
-                      </p>
-                    </div>
-                  </div>
-                </>
-              )}
-
-              <div className="rounded-xl p-3 mt-3" style={{ background: "rgba(233,131,46,0.08)", border: "1px solid rgba(233,131,46,0.25)" }}>
-                <p className="text-xs leading-relaxed" style={{ color: "rgba(251,250,247,0.75)" }}>
-                  This visualization {SHOW_PRICING ? "and estimate are" : "is"} conceptual only, generated from the photo and options provided. Final design and pricing are subject to an on-site consultation with an Aloha Pools &amp; Spas design specialist.
-                </p>
-              </div>
-
-              {!showLeadForm && !leadSubmitted && (
-                <div className="flex flex-col gap-2 mt-4">
-                  <button onClick={() => setShowLeadForm(true)} className="pv-btn-primary rounded-full px-5 py-3 font-medium text-sm text-center">Request a real quote</button>
-                  <button onClick={() => setStep(1)} className="rounded-full px-5 py-3 font-medium text-sm text-center" style={{ background: "transparent", color: "var(--aqua-light)", border: "1px solid rgba(111,168,208,0.3)" }}>
-                    Adjust design
-                  </button>
-                </div>
-              )}
-
-              {showLeadForm && !leadSubmitted && (
-                <div className="pv-card rounded-xl p-4 mt-4">
-                  <p className="text-sm font-medium mb-3" style={{ color: "var(--foam)" }}>Where should we send your quote?</p>
+              {generatedImage && !leadSubmitted && (
+                <div className="pv-card rounded-xl p-4">
+                  <p className="text-sm font-medium mb-1" style={{ color: "var(--foam)" }}>See your result</p>
+                  <p className="text-xs mb-3" style={{ color: "rgba(251,250,247,0.5)" }}>Enter your info and we'll unlock your preview and have a design specialist follow up.</p>
                   <div className="flex flex-col gap-2 mb-3">
                     <input type="text" value={leadName} onChange={(e) => setLeadName(e.target.value)} placeholder="Full name"
                       className="w-full rounded-lg px-3 py-2 text-sm" style={{ background: "rgba(255,255,255,0.06)", color: "var(--foam)", border: "1px solid rgba(111,168,208,0.2)" }} />
@@ -1499,23 +1553,73 @@ Match the existing lighting, camera angle, and perspective of the original photo
                     <input type="tel" value={leadPhone} onChange={(e) => setLeadPhone(e.target.value)} placeholder="Phone (optional)"
                       className="w-full rounded-lg px-3 py-2 text-sm" style={{ background: "rgba(255,255,255,0.06)", color: "var(--foam)", border: "1px solid rgba(111,168,208,0.2)" }} />
                   </div>
+                  {leadSubmitError && (
+                    <p className="text-xs mb-2" style={{ color: "#ffb4b4" }}>{leadSubmitError}</p>
+                  )}
                   <button
-                    disabled={!leadName.trim() || !leadEmail.trim()}
-                    onClick={() => setLeadSubmitted(true)}
+                    disabled={!leadName.trim() || !leadEmail.trim() || leadSubmitting}
+                    onClick={submitLead}
                     className="pv-btn-primary rounded-full px-5 py-3 font-medium text-sm w-full text-center"
                   >
-                    Submit request
+                    {leadSubmitting ? "Submitting..." : "See my preview"}
                   </button>
-                  <p className="text-xs mt-2" style={{ color: "rgba(251,250,247,0.4)" }}>
-                    Prototype only, this doesn't send anywhere yet. The real build will route this to Aloha's CRM or inbox.
-                  </p>
                 </div>
               )}
 
               {leadSubmitted && (
-                <div className="pv-card rounded-xl p-5 mt-4 text-center">
-                  <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Thanks, {leadName.split(" ")[0] || "there"}!</p>
-                  <p style={{ color: "rgba(251,250,247,0.6)" }} className="text-sm">An Aloha Pools design specialist will follow up soon to schedule your on-site consultation.</p>
+                <>
+                  {SHOW_PRICING && (
+                    <>
+                      <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Estimate</p>
+                      <div className="pv-card-light rounded-2xl p-5">
+                        <div className="mb-4">
+                          {lineItems.map((item, i) => (
+                            <div key={i} className="flex justify-between text-sm py-1.5" style={{ borderBottom: i < lineItems.length - 1 ? "1px solid rgba(18,36,42,0.08)" : "none" }}>
+                              <span style={{ color: "var(--ink)" }}>{item.label}</span>
+                              <span className="pv-mono" style={{ color: "var(--ink)" }}>{formatMoney(item.price)}</span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="pt-3" style={{ borderTop: "2px solid rgba(18,36,42,0.15)" }}>
+                          <p className="text-xs mb-1" style={{ color: "rgba(18,36,42,0.6)" }}>Estimated project range</p>
+                          <p className="pv-mono text-2xl font-semibold" style={{ color: "var(--deep)" }}>
+                            {formatMoney(lowEnd)} - {formatMoney(highEnd)}
+                          </p>
+                          <p className="text-xs mt-2" style={{ color: "rgba(18,36,42,0.55)" }}>
+                            Placeholder pricing logic. Site prep, permits, and local conditions can move the final number.
+                          </p>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  <div className="rounded-xl p-3 mt-3" style={{ background: "rgba(233,131,46,0.08)", border: "1px solid rgba(233,131,46,0.25)" }}>
+                    <p className="text-xs leading-relaxed" style={{ color: "rgba(251,250,247,0.75)" }}>
+                      This visualization {SHOW_PRICING ? "and estimate are" : "is"} conceptual only, generated from the photo and options provided. Final design and pricing are subject to an on-site consultation with an Aloha Pools &amp; Spas design specialist.
+                    </p>
+                  </div>
+
+                  <div className="pv-card rounded-xl p-5 mt-4 text-center">
+                    <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Thanks, {leadName.split(" ")[0] || "there"}!</p>
+                    <p style={{ color: "rgba(251,250,247,0.6)" }} className="text-sm">An Aloha Pools design specialist will follow up soon to schedule your on-site consultation.</p>
+                  </div>
+
+                  <div className="flex flex-col gap-2 mt-4">
+                    <button onClick={() => setStep(1)} className="rounded-full px-5 py-3 font-medium text-sm text-center" style={{ background: "transparent", color: "var(--aqua-light)", border: "1px solid rgba(111,168,208,0.3)" }}>
+                      Adjust design
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {!generatedImage && !leadSubmitted && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs" style={{ color: "rgba(251,250,247,0.5)" }}>
+                    {generationError ? "Adjust your design and try again." : "Preview not yet generated."}
+                  </p>
+                  <button onClick={() => setStep(1)} className="rounded-full px-5 py-3 font-medium text-sm text-center" style={{ background: "transparent", color: "var(--aqua-light)", border: "1px solid rgba(111,168,208,0.3)" }}>
+                    Adjust design
+                  </button>
                 </div>
               )}
             </div>
