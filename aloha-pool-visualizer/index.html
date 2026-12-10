@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Aloha Pools - Visualizer Prototype</title>
+<title>Aloha Pools - Yard Preview</title>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -60,6 +60,99 @@
     button { min-height: 40px; }
     input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="password"] { min-height: 40px; }
   }
+
+  /* HubSpot's embedded Yard Preview form. The current embed (na1) draws the
+     form inside an iframe, and Tina's theme uses near-white labels and body
+     text on a transparent background, so the frame sits on Aloha navy where
+     that text can be read. The orange submit button is already the form's.
+     css:"" on hbspt.forms.create strips HubSpot's legacy sheet; these rules
+     style an inline .hs-form if HubSpot ever renders one in the page. */
+  #aloha-yard-hs-form {
+    width: 100%;
+    min-height: 88px;
+    background: #1E3350;
+    border-radius: 12px;
+    padding: 6px 10px 10px;
+    box-sizing: border-box;
+  }
+  #aloha-yard-hs-form .hs-form-frame,
+  #aloha-yard-hs-form iframe {
+    width: 100% !important;
+    max-width: 100%;
+    border: 0;
+    display: block;
+  }
+  #aloha-yard-hs-form .hs-form,
+  #aloha-yard-hs-form .hs-form fieldset {
+    max-width: 100%;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  #aloha-yard-hs-form .hs-form .hs-form-field { margin-bottom: 12px; }
+  #aloha-yard-hs-form .hs-form label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--foam);
+    margin-bottom: 4px;
+    font-family: var(--font-body);
+  }
+  #aloha-yard-hs-form .hs-form .hs-form-required { color: #D14343; margin-left: 2px; }
+  #aloha-yard-hs-form .hs-form .hs-input,
+  #aloha-yard-hs-form .hs-form textarea,
+  #aloha-yard-hs-form .hs-form select {
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 16px;
+    background: var(--field);
+    color: var(--foam);
+    border: 1px solid var(--field-border);
+    font-family: var(--font-body);
+    min-height: 44px;
+  }
+  #aloha-yard-hs-form .hs-form .hs-input:focus,
+  #aloha-yard-hs-form .hs-form textarea:focus,
+  #aloha-yard-hs-form .hs-form select:focus {
+    border-color: var(--aqua);
+    box-shadow: 0 0 0 3px rgba(49,97,149,0.15);
+    outline: none;
+  }
+  #aloha-yard-hs-form .hs-form .hs-button,
+  #aloha-yard-hs-form .hs-form input[type="submit"] {
+    background: var(--gold);
+    color: #FFFFFF;
+    font-weight: 700;
+    border: 0;
+    border-radius: 999px;
+    padding: 12px 20px;
+    width: 100%;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 16px;
+    min-height: 44px;
+  }
+  #aloha-yard-hs-form .hs-form .hs-error-msgs,
+  #aloha-yard-hs-form .hs-form .hs-error-msg {
+    color: #B42318;
+    font-size: 12px;
+    list-style: none;
+    padding: 0;
+    margin: 4px 0 0;
+  }
+  #aloha-yard-hs-form .hs-form .legal-consent-container,
+  #aloha-yard-hs-form .hs-form .hs-richtext,
+  #aloha-yard-hs-form .hs-form .hs-form-booleancheckbox label {
+    font-size: 12px;
+    color: rgba(30,51,80,0.85);
+    line-height: 1.45;
+    font-weight: 400;
+  }
+  @media (max-width: 480px) {
+    #aloha-yard-hs-form { padding: 4px 6px 8px; border-radius: 10px; }
+  }
 </style>
 </head>
 <body>
@@ -67,11 +160,10 @@
 
 <!--
   Netlify Forms only detects forms present in the static HTML at deploy time.
-  Since this whole app is rendered by JavaScript, the real form the customer
-  sees doesn't exist in the raw HTML, so this hidden duplicate exists purely
-  so Netlify's bots register the "lead-capture" form name and fields. The
-  actual submission happens via a fetch() call from the React form below,
-  formatted to match what Netlify expects.
+  The form customers normally see is HubSpot's embed, which Netlify cannot
+  parse, and the fallback form is rendered by JavaScript. This hidden duplicate
+  exists so Netlify's build registers the "lead-capture" form name and fields.
+  A submission is posted with fetch() only when the HubSpot embed does not load.
 -->
 <form name="lead-capture" data-netlify="true" netlify-honeypot="bot-field" hidden>
   <input type="text" name="firstname" />
@@ -567,18 +659,20 @@ const SHOW_PRICING = false;
 const CATEGORIES = ["Pool", "Hot Tub", "Swim Spa"];
 
 /* ---------------------------------------------------------------------------
-   Lead form, matched to the HubSpot form Tina set up for Aloha Yard Preview.
-   Field names below are the HubSpot internal names she gave (Dec 10, 2026).
-
-   Leads post to the "Aloha Yard Preview Lead Form" in HubSpot (IDs below,
-   from Tina's embed code). If HubSpot rejects a submission or can't be
-   reached, the lead is still saved to the Netlify form "lead-capture" with
-   the same field names and the HubSpot error, so nobody is lost.
+   Lead form. The customer sees HubSpot's own embed of Tina's "Aloha Yard
+   Preview Lead Form" (portal 40117408, region na1), so reCAPTCHA stays on
+   the form and we never post to the Forms API. Submitting that embed unlocks
+   the preview. If the embed script does not load, the same fields go to the
+   Netlify form "lead-capture" instead.
 --------------------------------------------------------------------------- */
 const HUBSPOT = {
-  PORTAL_ID: "40117408",                              // Aloha HubSpot account (na1)
+  PORTAL_ID: "40117408",                              // Aloha HubSpot account
   FORM_GUID: "50091cd0-364a-45e2-9519-98835b56d989",  // Aloha Yard Preview Lead Form
+  REGION: "na1",
 };
+const HUBSPOT_EMBED_SRC = "https://js.hsforms.net/forms/embed/v2.js";
+const HUBSPOT_FORM_TARGET = "aloha-yard-hs-form";
+const HUBSPOT_EMBED_TIMEOUT_MS = 6000;
 const LEAD_SOURCE = "Visualizer";
 
 // Dropdown choices copied from the HubSpot form on alohapoolsusa.com
@@ -610,6 +704,99 @@ function productOfInterestFor(category, installType) {
   return "New Inground Pool";
 }
 const SMS_CONSENT_TEXT = "I agree to receive recurring automated text messages at the phone number provided. Msg & data rates may apply. Msg frequency varies. Reply HELP for help and STOP to cancel.";
+
+function loadHubSpotEmbedScript() {
+  return new Promise((resolve, reject) => {
+    if (window.hbspt && window.hbspt.forms && typeof window.hbspt.forms.create === "function") {
+      resolve();
+      return;
+    }
+    const existing = document.querySelector('script[src="' + HUBSPOT_EMBED_SRC + '"]');
+    const script = existing || document.createElement("script");
+    let settled = false;
+    function finish(err) {
+      if (settled) return;
+      settled = true;
+      if (err) reject(err);
+      else resolve();
+    }
+    script.addEventListener("load", () => {
+      if (window.hbspt && window.hbspt.forms) finish();
+      else finish(new Error("HubSpot embed loaded without hbspt.forms"));
+    });
+    script.addEventListener("error", () => finish(new Error("HubSpot embed script failed")));
+    if (!existing) {
+      script.src = HUBSPOT_EMBED_SRC;
+      script.async = true;
+      script.charset = "utf-8";
+      document.head.appendChild(script);
+    }
+  });
+}
+
+// Hidden fields on this form are contact properties. The embed renders them
+// inside a cross-origin frame, so the value is written with HubSpot's
+// setFieldValue (string, then a one-item array, which is how lead_source
+// comes back). An inline form, if HubSpot renders one, gets the input value
+// plus input and change events.
+function hubSpotFieldMatches(got, value) {
+  if (Array.isArray(got)) return got.filter(Boolean).join("") === value;
+  return got != null && String(got) === value;
+}
+
+function currentHubSpotForm() {
+  try {
+    const forms = window.HubSpotFormsV4 && window.HubSpotFormsV4.getForms && window.HubSpotFormsV4.getForms();
+    if (!forms || !forms.length) return null;
+    for (let i = 0; i < forms.length; i++) {
+      if (forms[i].getFormId && forms[i].getFormId() === HUBSPOT.FORM_GUID) return forms[i];
+    }
+    return forms[0];
+  } catch (e) {
+    return null;
+  }
+}
+
+async function writeHubSpotField(form, name, value) {
+  if (!form || typeof form.setFieldValue !== "function" || !value) return false;
+  const keys = ["0-1/" + name, name];
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    const candidates = [value, [value]];
+    for (let c = 0; c < candidates.length; c++) {
+      try { form.setFieldValue(key, candidates[c]); } catch (e) { continue; }
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      let got = null;
+      try { got = await form.getFieldValue(key); } catch (e) { continue; }
+      if (hubSpotFieldMatches(got, value)) return true;
+    }
+  }
+  return false;
+}
+
+function setHubSpotHiddenInput(form, name, value) {
+  const fromJquery = form && form[0];
+  const root = (fromJquery && fromJquery.querySelector && fromJquery)
+    || (form && form.querySelector && form)
+    || document.getElementById(HUBSPOT_FORM_TARGET);
+  if (!root || !root.querySelector) return;
+  const input = root.querySelector('input[name="' + name + '"], input[name="0-1/' + name + '"]');
+  if (!input) return;
+  input.value = value;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  if (form && form.find) {
+    const el = form.find('input[name="' + name + '"], input[name="0-1/' + name + '"]');
+    if (el && el.length && el.val) {
+      el.val(value);
+      if (el.trigger) {
+        el.trigger("input");
+        el.trigger("change");
+      }
+    }
+  }
+}
+
 function materialsForCategory(cat) {
   return ["All", ...Array.from(new Set(PRODUCTS.filter((p) => p.category === cat).map((p) => p.material)))];
 }
@@ -647,6 +834,10 @@ function PoolVisualizer() {
   const [leadCounty, setLeadCounty] = useState("");
   const [leadTimeframe, setLeadTimeframe] = useState("");
   const [leadSmsOptIn, setLeadSmsOptIn] = useState(false); // must stay unchecked by default
+  const [hsMode, setHsMode] = useState("pending"); // pending | embed | fallback
+  const hsApiRef = useRef(null);
+  const yardSelectionRef = useRef("");
+  const leadUnlockedRef = useRef(false);
   const [refPoints, setRefPoints] = useState([]);
   const [refFeetInput, setRefFeetInput] = useState("");
   const [refError, setRefError] = useState(null);
@@ -681,6 +872,153 @@ function PoolVisualizer() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category, material, installType, collection]);
+
+  // Mount HubSpot's embed when the preview is ready to unlock. Listeners are
+  // registered before hbspt.forms.create so the na1 frame's ready event is
+  // not missed. v2 callbacks cover an inline form; the frame fires
+  // hs-form-event and hsFormCallback instead, and either path unlocks once.
+  useEffect(() => {
+    if (!generatedImage || leadSubmitted) return undefined;
+    let cancelled = false;
+    let pushedSelection = false;
+    leadUnlockedRef.current = false;
+    setHsMode("pending");
+
+    function unlockLead(firstName) {
+      if (cancelled || leadUnlockedRef.current) return;
+      leadUnlockedRef.current = true;
+      if (firstName) setLeadFirst(String(firstName).trim());
+      setLeadDeliveryFailed(false);
+      setLeadSubmitted(true);
+    }
+
+    function firstNameFrom(value) {
+      if (Array.isArray(value)) return value[0] || "";
+      return value || "";
+    }
+
+    async function pushSelection(form) {
+      const selection = yardSelectionRef.current;
+      if (form) hsApiRef.current = form;
+      const api = form || hsApiRef.current;
+      if (api) {
+        await writeHubSpotField(api, "yard_preview_selection", selection);
+        await writeHubSpotField(api, "lead_source", LEAD_SOURCE);
+      }
+      setHubSpotHiddenInput(form, "yard_preview_selection", selection);
+      setHubSpotHiddenInput(form, "lead_source", LEAD_SOURCE);
+    }
+
+    function markEmbedReady(form) {
+      if (cancelled) return;
+      const api = form || hsApiRef.current || currentHubSpotForm();
+      if (api) hsApiRef.current = api;
+      setHsMode("embed");
+      clearTimeout(timeoutId);
+      if (api && !pushedSelection) {
+        pushedSelection = true;
+        pushSelection(api);
+      }
+    }
+
+    function onReady(event) {
+      const detail = event && event.detail;
+      if (detail && detail.formId && detail.formId !== HUBSPOT.FORM_GUID) return;
+      let form = null;
+      try {
+        if (window.HubSpotFormsV4 && window.HubSpotFormsV4.getFormFromEvent) {
+          form = window.HubSpotFormsV4.getFormFromEvent(event);
+        }
+      } catch (e) { /* frame not ready yet */ }
+      markEmbedReady(form);
+    }
+
+    async function onSuccess(event) {
+      const detail = event && event.detail;
+      if (detail && detail.formId && detail.formId !== HUBSPOT.FORM_GUID) return;
+      let first = "";
+      try {
+        const form = window.HubSpotFormsV4.getFormFromEvent(event);
+        first = firstNameFrom(await form.getFieldValue("0-1/firstname"));
+      } catch (e) { /* thank-you still unlocks */ }
+      unlockLead(first);
+    }
+
+    function onMessage(event) {
+      const data = event.data;
+      if (!data || data.type !== "hsFormCallback") return;
+      if (data.id && data.id !== HUBSPOT.FORM_GUID) return;
+      if (data.eventName === "onFormReady") markEmbedReady(null);
+      if (data.eventName === "onFormSubmitted") {
+        const payload = data.data || {};
+        const values = payload.submissionValues || payload;
+        unlockLead(firstNameFrom(values.firstname));
+      }
+    }
+
+    window.addEventListener("hs-form-event:on-ready", onReady);
+    window.addEventListener("hs-form-event:on-submission:success", onSuccess);
+    window.addEventListener("message", onMessage);
+
+    const timeoutId = setTimeout(() => {
+      if (cancelled || pushedSelection) return;
+      const root = document.getElementById(HUBSPOT_FORM_TARGET);
+      const appeared = root && root.querySelector("iframe, form");
+      if (appeared) markEmbedReady(hsApiRef.current);
+      else setHsMode("fallback");
+    }, HUBSPOT_EMBED_TIMEOUT_MS);
+
+    const root = document.getElementById(HUBSPOT_FORM_TARGET);
+    const observer = root && new MutationObserver(() => {
+      if (root.querySelector("iframe, form")) markEmbedReady(hsApiRef.current);
+    });
+    if (observer && root) observer.observe(root, { childList: true, subtree: true });
+
+    loadHubSpotEmbedScript().then(() => {
+      if (cancelled || !window.hbspt || !window.hbspt.forms) {
+        if (!cancelled) setHsMode("fallback");
+        return;
+      }
+      if (!document.getElementById(HUBSPOT_FORM_TARGET)) return;
+      window.hbspt.forms.create({
+        region: HUBSPOT.REGION,
+        portalId: HUBSPOT.PORTAL_ID,
+        formId: HUBSPOT.FORM_GUID,
+        target: "#" + HUBSPOT_FORM_TARGET,
+        css: "",
+        onFormReady: function ($form) {
+          markEmbedReady(null);
+          pushSelection(null);
+          setHubSpotHiddenInput($form, "yard_preview_selection", yardSelectionRef.current);
+          setHubSpotHiddenInput($form, "lead_source", LEAD_SOURCE);
+        },
+        onFormSubmit: function ($form) {
+          setHubSpotHiddenInput($form, "yard_preview_selection", yardSelectionRef.current);
+        },
+        onBeforeFormSubmit: function ($form) {
+          setHubSpotHiddenInput($form, "yard_preview_selection", yardSelectionRef.current);
+        },
+        onFormSubmitted: function ($form, data) {
+          const values = data && data.submissionValues;
+          unlockLead(values && values.firstname);
+        },
+      });
+    }).catch(() => {
+      if (!cancelled) setHsMode("fallback");
+    });
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+      if (observer) observer.disconnect();
+      window.removeEventListener("hs-form-event:on-ready", onReady);
+      window.removeEventListener("hs-form-event:on-submission:success", onSuccess);
+      window.removeEventListener("message", onMessage);
+      hsApiRef.current = null;
+      const container = document.getElementById(HUBSPOT_FORM_TARGET);
+      if (container) container.innerHTML = "";
+    };
+  }, [generatedImage, leadSubmitted]);
 
   function selectCategory(cat) {
     setCategory(cat);
@@ -853,13 +1191,16 @@ function PoolVisualizer() {
     const dims = selectedSize.length && selectedSize.width
       ? `${fmt(selectedSize.length)} x ${fmt(selectedSize.width)}`
       : selectedSize.label;
+    const shape = selectedSize.shape || product.shape || "";
     if (category === "Pool") {
       const extras = features.map((id) => FEATURES.find((f) => f.id === id).name);
-      return `Pool: ${product.name} ${product.installType} ${product.material} (${dims})` +
+      const shapeBit = shape ? `${shape}, ` : "";
+      return `Pool: ${product.name}, ${product.installType}, ${product.material}, ${shapeBit}${dims}` +
         `, ${deckingObj.name} decking` + (extras.length ? `, add-ons: ${extras.join(", ")}` : "");
     }
-    if (category === "Swim Spa") return `Swim Spa: Hydropool ${product.name} (${dims})`;
-    return `${category}: ${product.material} ${product.name} (${dims})`;
+    if (category === "Swim Spa") return `Swim Spa: Hydropool ${product.name}, ${selectedSize.label}`;
+    const series = product.collection ? `${product.collection}, ` : "";
+    return `${category}: ${product.material}, ${series}${product.name}, ${selectedSize.label}`;
   }
 
   // HubSpot's phone field expects a country code, like the +1 on Tina's form.
@@ -888,48 +1229,6 @@ function PoolVisualizer() {
     return fields;
   }
 
-  // HubSpot rejects a whole submission when one field isn't on the form or a
-  // dropdown value doesn't match (errors FIELD_NOT_IN_FORM_DEFINITION and
-  // VALUE_NOT_IN_FIELD_DEFINITION). When that happens we send it once more
-  // without the rejected fields, so the contact still lands in HubSpot, and
-  // the full lead (every field) is also saved to Netlify with the error.
-  async function postToHubSpot(fields) {
-    const hutk = (document.cookie.match(/(?:^|;\s*)hubspotutk=([^;]+)/) || [])[1];
-    const payload = {
-      fields: Object.entries(fields).map(([name, value]) => ({ objectTypeId: "0-1", name, value })),
-      context: { pageUri: window.location.href, pageName: document.title, ...(hutk ? { hutk } : {}) },
-    };
-    const res = await fetch(
-      `https://api.hsforms.com/submissions/v3/integration/submit/${HUBSPOT.PORTAL_ID}/${HUBSPOT.FORM_GUID}`,
-      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }
-    );
-    if (res.ok) return { ok: true, errors: [] };
-    let errors = [];
-    try { errors = (await res.json()).errors || []; } catch (e) {}
-    return { ok: false, status: res.status, errors };
-  }
-
-  async function sendToHubSpot(fields) {
-    const first = await postToHubSpot(fields);
-    if (first.ok) return { partialError: null };
-    const firstError = `HubSpot ${first.status} ${JSON.stringify(first.errors)}`;
-    const dropTypes = ["FIELD_NOT_IN_FORM_DEFINITION", "VALUE_NOT_IN_FIELD_DEFINITION"];
-    const rejected = new Set();
-    for (const err of first.errors) {
-      if (!dropTypes.includes(err.errorType)) continue;
-      const m = String(err.message || "").match(/fields\.([A-Za-z0-9_]+)/);
-      if (m && m[1] in fields) rejected.add(m[1]);
-    }
-    const mustKeep = ["firstname", "lastname", "email"];
-    if (rejected.size && !mustKeep.some((f) => rejected.has(f))) {
-      const trimmed = Object.fromEntries(Object.entries(fields).filter(([k]) => !rejected.has(k)));
-      const second = await postToHubSpot(trimmed);
-      if (second.ok) return { partialError: `${firstError} | sent again without: ${[...rejected].join(", ")}` };
-      throw new Error(`${firstError} | retry: HubSpot ${second.status} ${JSON.stringify(second.errors)}`);
-    }
-    throw new Error(firstError);
-  }
-
   async function sendToNetlify(fields, hubspotError) {
     const { firstname, lastname, email, phone, zip, state_estimator, product_of_interest,
             timeframe_to_purchase, opt_in_sms, yard_preview_selection, lead_source } = fields;
@@ -949,6 +1248,8 @@ function PoolVisualizer() {
     if (!res.ok) throw new Error(`Netlify form ${res.status}`);
   }
 
+  // Used only when the HubSpot embed script never loads. The preview still
+  // unlocks if Netlify cannot store the lead, with an honest note on screen.
   async function submitLead() {
     setLeadSubmitError(null);
     if (!leadReady) {
@@ -957,32 +1258,13 @@ function PoolVisualizer() {
     }
     setLeadSubmitting(true);
     const fields = leadFields();
-    let hubspotError = null;
     let delivered = false;
-    if (HUBSPOT.PORTAL_ID && HUBSPOT.FORM_GUID) {
-      try {
-        const { partialError } = await sendToHubSpot(fields);
-        if (partialError) {
-          // HubSpot took the lead without some fields; keep a full copy too.
-          hubspotError = partialError.slice(0, 500);
-          try { await sendToNetlify(fields, hubspotError); } catch (e) { console.error("Netlify backup error:", e); }
-        }
-        delivered = true;
-      } catch (err) {
-        console.error("HubSpot submission error:", err);
-        hubspotError = String(err.message || err).slice(0, 500);
-      }
+    try {
+      await sendToNetlify(fields, "HubSpot embed did not load");
+      delivered = true;
+    } catch (err) {
+      console.error("Lead form submission error:", err);
     }
-    if (!delivered) {
-      try {
-        await sendToNetlify(fields, hubspotError);
-        delivered = true;
-      } catch (err) {
-        console.error("Lead form submission error:", err);
-      }
-    }
-    // Do not hold the customer's preview hostage to a backend problem. Unlock
-    // it, but be honest on screen if their info was NOT sent.
     if (!delivered) setLeadDeliveryFailed(true);
     setLeadSubmitted(true);
     setLeadSubmitting(false);
@@ -1375,6 +1657,20 @@ Match the existing lighting, camera angle, and perspective of the original photo
     }),
   ];
 
+  const yardSelection = yardPreviewSelection();
+  yardSelectionRef.current = yardSelection;
+
+  useEffect(() => {
+    if (hsMode !== "embed") return undefined;
+    const form = hsApiRef.current || currentHubSpotForm();
+    if (form) hsApiRef.current = form;
+    let cancelled = false;
+    writeHubSpotField(form, "yard_preview_selection", yardSelection).then(() => {
+      if (!cancelled) setHubSpotHiddenInput(null, "yard_preview_selection", yardSelection);
+    });
+    return () => { cancelled = true; };
+  }, [yardSelection, hsMode]);
+
   return (
     <div style={{ background: "var(--deep)", minHeight: "100vh", fontFamily: "var(--font-body)" }} className="w-full">
       <div className="max-w-5xl mx-auto px-5 py-10">
@@ -1727,7 +2023,21 @@ Match the existing lighting, camera angle, and perspective of the original photo
               {generatedImage && !leadSubmitted && (
                 <div className="pv-card rounded-xl p-4">
                   <p className="pv-title text-lg mb-1">See your result</p>
-                  <p className="text-xs mb-3" style={{ color: "rgba(30,51,80,0.7)" }}>Enter your info and we'll unlock your preview and have a design specialist follow up.</p>
+                  <p className="text-xs mb-3" style={{ color: "rgba(30,51,80,0.7)" }}>
+                    {hsMode === "fallback"
+                      ? "We couldn't reach the secure form. Enter your info here and we'll still unlock your preview."
+                      : "Enter your info and we'll unlock your preview and have a design specialist follow up."}
+                  </p>
+                  {hsMode !== "fallback" && (
+                    <>
+                      <div id={HUBSPOT_FORM_TARGET} data-yard-preview-selection={yardSelection} />
+                      {hsMode === "pending" && (
+                        <p className="text-xs mt-2" style={{ color: "rgba(30,51,80,0.7)" }}>Loading the form…</p>
+                      )}
+                    </>
+                  )}
+                  {hsMode === "fallback" && (
+                  <>
                   <div className="flex flex-col gap-3 mb-3">
                     <div className="grid grid-cols-2 gap-2">
                       <label><span className="pv-field-label">First name<span className="req">*</span></span>
@@ -1775,6 +2085,8 @@ Match the existing lighting, camera angle, and perspective of the original photo
                   >
                     {leadSubmitting ? "Submitting..." : "See my preview"}
                   </button>
+                  </>
+                  )}
                 </div>
               )}
 
