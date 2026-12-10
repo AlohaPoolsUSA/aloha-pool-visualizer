@@ -570,22 +570,21 @@ const CATEGORIES = ["Pool", "Hot Tub", "Swim Spa"];
    Lead form, matched to the HubSpot form Tina set up for Aloha Yard Preview.
    Field names below are the HubSpot internal names she gave (Dec 10, 2026).
 
-   To turn on HubSpot: paste the Portal ID and the Form GUID of the
-   "Aloha Yard Preview Lead Form" below. Until both are filled in, leads go to
-   the Netlify form "lead-capture" instead, with the same field names. If
-   HubSpot ever rejects a submission, the lead is still saved to Netlify.
+   Leads post to the "Aloha Yard Preview Lead Form" in HubSpot (IDs below,
+   from Tina's embed code). If HubSpot rejects a submission or can't be
+   reached, the lead is still saved to the Netlify form "lead-capture" with
+   the same field names and the HubSpot error, so nobody is lost.
 --------------------------------------------------------------------------- */
 const HUBSPOT = {
-  PORTAL_ID: "",   // e.g. "1234567"
-  FORM_GUID: "",   // e.g. "1a2b3c4d-...."
+  PORTAL_ID: "40117408",                              // Aloha HubSpot account (na1)
+  FORM_GUID: "50091cd0-364a-45e2-9519-98835b56d989",  // Aloha Yard Preview Lead Form
 };
 const LEAD_SOURCE = "Visualizer";
 
 // Dropdown choices copied from the HubSpot form on alohapoolsusa.com
-// (Schedule Consultation page, read Dec 10, 2026). The site's form also lists
-// IN (with Indiana counties), but Tina's Yard Preview form has no Indiana
-// county property, so IN shows no county question here.
-const LEAD_STATES = ["AR", "IL", "IN", "KY", "MO", "MS", "TN"];
+// (Schedule Consultation page, read Dec 10, 2026). Indiana is left out for
+// now (John, Dec 10): the Yard Preview form has no Indiana county property.
+const LEAD_STATES = ["AR", "IL", "KY", "MO", "MS", "TN"];
 const LEAD_COUNTIES = {
   AR: { field: "arkansas_counties", label: "Arkansas County", options: ["Baxter", "Clay", "Cleburne", "Craighead", "Crittenden", "Cross", "Fulton", "Grant", "Greene", "Independance", "Izard", "Jackson", "Jefferson", "Lawrence", "Lonoke", "Marion", "Mississippi", "Poinsett", "Prairie", "Randolph", "Searcy", "Sharp", "St. Francis", "Stone", "Van Buren", "White", "Woodruff"] },
   IL: { field: "illinois_counties", label: "Illinois County", options: ["Alexander", "Bond", "Clay", "Clinton", "Crawford", "Edwards", "Effingham", "Fayette", "Franklin", "Gallatin", "Hamilton", "Hardin", "Jackson", "Jasper", "Jefferson", "Jersey", "Johnson", "Lawrence", "Macoupin", "Madison", "Marion", "Massac", "Monroe", "Perry", "Pope", "Pulaski", "Randolph", "Richland", "Saline", "St. Clair", "Union", "Wabash", "Washington", "Wayne", "White", "Williamson"] },
