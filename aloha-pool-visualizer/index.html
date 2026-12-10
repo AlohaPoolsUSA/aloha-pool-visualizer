@@ -8,33 +8,48 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --deep: #0A0A0A; --deep2: #181818; --aqua: #2C5F8C; --aqua-light: #6FA8D0;
-    --gold: #E9832E; --sand: #EFE4D0; --foam: #FBFAF7; --ink: #12242A;
-    --font-display: 'Georgia', serif; --font-body: system-ui, sans-serif; --font-mono: 'Courier New', monospace;
+    /* Matched to alohapoolsusa.com (Dec 2026): white and light gray surfaces,
+       Aloha blue for headings and accents, Aloha orange for buttons and progress.
+       Variable names are kept from the old dark theme so the markup stays the same:
+       --deep is the page background, --deep2 the card surface, --foam the main
+       text color, --aqua / --aqua-light the blue accents, --gold the orange. */
+    --deep: #F3F6FA; --deep2: #FFFFFF; --aqua: #316195; --aqua-light: #2F6AA6;
+    --gold: #E47D39; --sand: #EFE4D0; --foam: #1E3350; --ink: #12242A;
+    --field: #F5F8FB; --field-border: #D5DEE8;
+    --font-display: 'Montserrat', system-ui, sans-serif; --font-body: 'Montserrat', system-ui, sans-serif; --font-mono: 'Montserrat', system-ui, sans-serif;
   }
-  body { margin: 0; background: var(--deep); }
-  .pv-card { background: var(--deep2); border: 1px solid rgba(111,168,208,0.15); }
-  .pv-card-light { background: var(--foam); }
-  .pv-btn-primary { background: var(--gold); color: var(--ink); transition: transform 0.15s ease, box-shadow 0.15s ease; }
-  .pv-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(233,131,46,0.35); }
+  body { margin: 0; background: var(--deep); font-family: var(--font-body); }
+  .pv-card { background: var(--deep2); border: 1px solid #E3E9F0; box-shadow: 0 2px 14px rgba(30,51,80,0.06); }
+  .pv-card-light { background: #F8F8F8; border: 1px solid #E3E9F0; }
+  .pv-btn-primary { background: var(--gold); color: #FFFFFF; font-weight: 700; border-radius: 999px !important; letter-spacing: 0.01em; transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease; }
+  .pv-btn-primary:hover { background: #D96E2A; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(228,125,57,0.35); }
   .pv-btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
   .pv-select-ring { transition: border-color 0.15s ease, background 0.15s ease; }
-  .pv-select-ring.active { border-color: var(--aqua) !important; background: rgba(44,95,140,0.12) !important; }
+  .pv-select-ring.active { border-color: var(--gold) !important; background: rgba(228,125,57,0.07) !important; }
   .pv-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-  .pv-waterline-track { position: relative; height: 34px; border-radius: 17px; background: rgba(255,255,255,0.06); overflow: hidden; border: 1px solid rgba(111,168,208,0.2); }
-  .pv-waterline-fill { position: absolute; inset: 0; background: linear-gradient(90deg, var(--aqua), var(--aqua-light)); transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+  .pv-title { font-family: var(--font-display); color: var(--aqua); font-weight: 700; }
+  .pv-section-label { font-weight: 700; letter-spacing: 0.06em; }
+  .pv-field { width: 100%; border-radius: 8px; padding: 9px 12px; font-size: 14px; background: var(--field); color: var(--foam); border: 1px solid var(--field-border); outline: none; }
+  .pv-field:focus { border-color: var(--aqua); box-shadow: 0 0 0 3px rgba(49,97,149,0.15); }
+  .pv-field-label { display: block; font-size: 12px; font-weight: 600; color: var(--foam); margin-bottom: 4px; }
+  .pv-field-label .req { color: #D14343; margin-left: 2px; }
+  .pv-waterline-track { position: relative; height: 20px; border-radius: 6px; background: #ECEFF3; overflow: hidden; border: 1px solid #E3E9F0; }
+  .pv-waterline-fill { position: absolute; inset: 0; background: var(--gold); transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
   .pv-fade-in { animation: pvFadeIn 0.4s ease both; }
   @keyframes pvFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-  .pv-shimmer { background: linear-gradient(100deg, rgba(255,255,255,0) 30%, rgba(111,168,208,0.25) 50%, rgba(255,255,255,0) 70%); background-size: 200% 100%; animation: pvShimmer 1.6s infinite; }
+  .pv-shimmer { background: linear-gradient(100deg, rgba(255,255,255,0) 30%, rgba(49,97,149,0.25) 50%, rgba(255,255,255,0) 70%); background-size: 200% 100%; animation: pvShimmer 1.6s infinite; }
   @keyframes pvShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   .pv-tab { transition: background 0.15s ease, color 0.15s ease; }
-  .pv-tab.active { background: var(--aqua); color: var(--deep); }
-  .pv-product-img-placeholder { background: repeating-linear-gradient(45deg, rgba(111,168,208,0.08), rgba(111,168,208,0.08) 10px, rgba(111,168,208,0.03) 10px, rgba(111,168,208,0.03) 20px); }
+  .pv-tab.active { background: var(--aqua); color: #FFFFFF; }
+  .pv-product-img-placeholder { background: repeating-linear-gradient(45deg, rgba(49,97,149,0.08), rgba(49,97,149,0.08) 10px, rgba(49,97,149,0.03) 10px, rgba(49,97,149,0.03) 20px); }
 
   /* Larger, easier-to-hit thumb for the rotate slider on all devices */
-  input[type="range"] { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px; background: rgba(111,168,208,0.25); outline: none; }
+  input[type="range"] { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px; background: rgba(49,97,149,0.25); outline: none; }
   input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); cursor: pointer; border: 2px solid white; }
   input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--gold); cursor: pointer; border: 2px solid white; }
 
@@ -59,10 +74,19 @@
   formatted to match what Netlify expects.
 -->
 <form name="lead-capture" data-netlify="true" netlify-honeypot="bot-field" hidden>
-  <input type="text" name="name" />
+  <input type="text" name="firstname" />
+  <input type="text" name="lastname" />
   <input type="email" name="email" />
   <input type="tel" name="phone" />
-  <input type="text" name="pool" />
+  <input type="text" name="zip" />
+  <input type="text" name="state_estimator" />
+  <input type="text" name="county" />
+  <input type="text" name="product_of_interest" />
+  <input type="text" name="timeframe_to_purchase" />
+  <input type="text" name="opt_in_sms" />
+  <input type="text" name="yard_preview_selection" />
+  <input type="text" name="lead_source" />
+  <input type="text" name="hubspot_error" />
   <input type="text" name="bot-field" />
 </form>
 <script type="text/babel" data-presets="react">
@@ -541,6 +565,52 @@ const SHOW_PRICING = false;
 // Saunas were removed from the tool in Nov 2026, so the categories are Pool,
 // Hot Tub and Swim Spa. The category picker comes before the brand/material tabs.
 const CATEGORIES = ["Pool", "Hot Tub", "Swim Spa"];
+
+/* ---------------------------------------------------------------------------
+   Lead form, matched to the HubSpot form Tina set up for Aloha Yard Preview.
+   Field names below are the HubSpot internal names she gave (Dec 10, 2026).
+
+   To turn on HubSpot: paste the Portal ID and the Form GUID of the
+   "Aloha Yard Preview Lead Form" below. Until both are filled in, leads go to
+   the Netlify form "lead-capture" instead, with the same field names. If
+   HubSpot ever rejects a submission, the lead is still saved to Netlify.
+--------------------------------------------------------------------------- */
+const HUBSPOT = {
+  PORTAL_ID: "",   // e.g. "1234567"
+  FORM_GUID: "",   // e.g. "1a2b3c4d-...."
+};
+const LEAD_SOURCE = "Visualizer";
+
+// Dropdown choices copied from the HubSpot form on alohapoolsusa.com
+// (Schedule Consultation page, read Dec 10, 2026). The site's form also lists
+// IN (with Indiana counties), but Tina's Yard Preview form has no Indiana
+// county property, so IN shows no county question here.
+const LEAD_STATES = ["AR", "IL", "IN", "KY", "MO", "MS", "TN"];
+const LEAD_COUNTIES = {
+  AR: { field: "arkansas_counties", label: "Arkansas County", options: ["Baxter", "Clay", "Cleburne", "Craighead", "Crittenden", "Cross", "Fulton", "Grant", "Greene", "Independance", "Izard", "Jackson", "Jefferson", "Lawrence", "Lonoke", "Marion", "Mississippi", "Poinsett", "Prairie", "Randolph", "Searcy", "Sharp", "St. Francis", "Stone", "Van Buren", "White", "Woodruff"] },
+  IL: { field: "illinois_counties", label: "Illinois County", options: ["Alexander", "Bond", "Clay", "Clinton", "Crawford", "Edwards", "Effingham", "Fayette", "Franklin", "Gallatin", "Hamilton", "Hardin", "Jackson", "Jasper", "Jefferson", "Jersey", "Johnson", "Lawrence", "Macoupin", "Madison", "Marion", "Massac", "Monroe", "Perry", "Pope", "Pulaski", "Randolph", "Richland", "Saline", "St. Clair", "Union", "Wabash", "Washington", "Wayne", "White", "Williamson"] },
+  KY: { field: "kentucky_counties", label: "Kentucky County", options: ["Adair", "Allen", "Anderson", "Ballard", "Barren", "Boyle", "Breckinridge", "Bullitt", "Butler", "Caldwell", "Calloway", "Carlisle", "Casey", "Christian", "Clinton", "Crittenden", "Cumberland", "Daviess", "Edmonson", "Fulton", "Graves", "Grayson", "Green", "Hancock", "Hardin", "Hart", "Henderson", "Hickman", "Hopkins", "LaRue", "Livingston", "Logan", "Lyon", "Marion", "Marshall", "McCracken", "McLean", "Meade", "Mercer", "Metcalfe", "Monroe", "Muhlenberg", "Nelson", "Ohio", "Russell", "Simpson", "Spencer", "Taylor", "Todd", "Trigg", "Union", "Warren", "Washington", "Webster"] },
+  MO: { field: "missouri_counties", label: "Missouri County", options: ["Bollinger", "Boone", "Butler", "Callaway", "Cape Girardeau", "Carter", "Cole", "Crawford", "Dent", "Dunklin", "Franklin", "Gasconade", "Howell", "Iron", "Jefferson", "Lincoln", "Madison", "Maries", "Mississippi", "Montgomery", "New Madrid", "Oregon", "Osage", "Pemiscot", "Perry", "Phelps", "Pulaski", "Reynolds", "Ripley", "Scott", "Shannon", "St. Charles", "St. Francois", "St. Genevieve", "St. Louis", "Stoddard", "Texas", "Warren", "Washington", "Wayne"] },
+  MS: { field: "mississippi_counties", label: "Mississippi County", options: ["Alcorn", "Benton", "DeSoto", "Itawamba", "Lafayette", "Lee", "Marshall", "Panola", "Pontotoc", "Prentiss", "Tate", "Tippah", "Tishomingo", "Tunica", "Union"] },
+  TN: { field: "tennessee_counties", label: "Tennessee County", options: ["Bedford", "Benton", "Carroll", "Cheatham", "Chester", "Crockett", "Davidson", "Decatur", "Dickson", "Dyer", "Fayette", "Gibson", "Giles", "Hardeman", "Hardin", "Haywood", "Henderson", "Henry", "Hickman", "Houston", "Humphreys", "Lake", "Lauderdale", "Lawrence", "Lewis", "Lincoln", "Macon", "Madison", "Marshall", "Maury", "McNairy", "Montgomery", "Moore", "Obion", "Perry", "Robertson", "Rutherford", "Shelby", "Smith", "Stewart", "Sumner", "Tipton", "Trousdale", "Wayne", "Weakley", "Williamson", "Wilson"] },
+};
+const LEAD_TIMEFRAMES = [
+  "I'm ready to buy now!",
+  "I'm relaxed - 3-6 months",
+  "I'm still planning - 6-9 months",
+  "I just started looking - 9+ months of dreaming",
+];
+// Product of Interest is a checkbox list in HubSpot, so we send the matching
+// option for what the customer previewed. Their exact pick goes in the
+// free-text field yard_preview_selection.
+function productOfInterestFor(category, installType) {
+  if (category === "Hot Tub") return "New Hot Tub";
+  if (category === "Swim Spa") return "New Swim Spa";
+  if (installType === "Above Ground") return "New Above Ground Pool";
+  if (installType === "Semi Inground") return "New Semi-Inground Pool";
+  return "New Inground Pool";
+}
+const SMS_CONSENT_TEXT = "I agree to receive recurring automated text messages at the phone number provided. Msg & data rates may apply. Msg frequency varies. Reply HELP for help and STOP to cancel.";
 function materialsForCategory(cat) {
   return ["All", ...Array.from(new Set(PRODUCTS.filter((p) => p.category === cat).map((p) => p.material)))];
 }
@@ -569,9 +639,15 @@ function PoolVisualizer() {
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadSubmitError, setLeadSubmitError] = useState(null);
   const [leadDeliveryFailed, setLeadDeliveryFailed] = useState(false); // true if the info could not be sent; preview still unlocks
-  const [leadName, setLeadName] = useState("");
+  const [leadFirst, setLeadFirst] = useState("");
+  const [leadLast, setLeadLast] = useState("");
   const [leadEmail, setLeadEmail] = useState("");
   const [leadPhone, setLeadPhone] = useState("");
+  const [leadZip, setLeadZip] = useState("");
+  const [leadState, setLeadState] = useState("");
+  const [leadCounty, setLeadCounty] = useState("");
+  const [leadTimeframe, setLeadTimeframe] = useState("");
+  const [leadSmsOptIn, setLeadSmsOptIn] = useState(false); // must stay unchecked by default
   const [refPoints, setRefPoints] = useState([]);
   const [refFeetInput, setRefFeetInput] = useState("");
   const [refError, setRefError] = useState(null);
@@ -765,35 +841,113 @@ function PoolVisualizer() {
     return { left: rect.left + offsetX, top: rect.top + offsetY, width, height };
   }
 
+  const leadCountyInfo = LEAD_COUNTIES[leadState] || null;
+  const leadEmailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(leadEmail.trim());
+  const leadPhoneOk = leadPhone.replace(/\D/g, "").length >= 10;
+  const leadZipOk = /^\d{5}(-?\d{4})?$/.test(leadZip.trim());
+  const leadReady =
+    leadFirst.trim() && leadLast.trim() && leadEmailOk && leadPhoneOk && leadZipOk &&
+    leadState && (!leadCountyInfo || leadCounty) && leadTimeframe;
+
+  function yardPreviewSelection() {
+    const fmt = (n) => `${Math.round(n * 100) / 100} ft`;
+    const dims = selectedSize.length && selectedSize.width
+      ? `${fmt(selectedSize.length)} x ${fmt(selectedSize.width)}`
+      : selectedSize.label;
+    if (category === "Pool") {
+      const extras = features.map((id) => FEATURES.find((f) => f.id === id).name);
+      return `Pool: ${product.name} ${product.installType} ${product.material} (${dims})` +
+        `, ${deckingObj.name} decking` + (extras.length ? `, add-ons: ${extras.join(", ")}` : "");
+    }
+    if (category === "Swim Spa") return `Swim Spa: Hydropool ${product.name} (${dims})`;
+    return `${category}: ${product.material} ${product.name} (${dims})`;
+  }
+
+  function leadFields() {
+    const fields = {
+      firstname: leadFirst.trim(),
+      lastname: leadLast.trim(),
+      email: leadEmail.trim(),
+      phone: leadPhone.trim(),
+      zip: leadZip.trim(),
+      state_estimator: leadState,
+      product_of_interest: productOfInterestFor(category, product.installType),
+      timeframe_to_purchase: leadTimeframe,
+      opt_in_sms: leadSmsOptIn ? "true" : "false",
+      yard_preview_selection: yardPreviewSelection(),
+      lead_source: LEAD_SOURCE,
+    };
+    if (leadCountyInfo) fields[leadCountyInfo.field] = leadCounty;
+    return fields;
+  }
+
+  async function sendToHubSpot(fields) {
+    const hutk = (document.cookie.match(/(?:^|;\s*)hubspotutk=([^;]+)/) || [])[1];
+    const payload = {
+      fields: Object.entries(fields).map(([name, value]) => ({ objectTypeId: "0-1", name, value })),
+      context: { pageUri: window.location.href, pageName: document.title, ...(hutk ? { hutk } : {}) },
+    };
+    const res = await fetch(
+      `https://api.hsforms.com/submissions/v3/integration/submit/${HUBSPOT.PORTAL_ID}/${HUBSPOT.FORM_GUID}`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }
+    );
+    if (!res.ok) {
+      let detail = "";
+      try { detail = JSON.stringify((await res.json()).errors || ""); } catch (e) {}
+      throw new Error(`HubSpot ${res.status} ${detail}`.trim());
+    }
+  }
+
+  async function sendToNetlify(fields, hubspotError) {
+    const { firstname, lastname, email, phone, zip, state_estimator, product_of_interest,
+            timeframe_to_purchase, opt_in_sms, yard_preview_selection, lead_source } = fields;
+    const body = new URLSearchParams({
+      "form-name": "lead-capture",
+      firstname, lastname, email, phone, zip, state_estimator,
+      county: leadCountyInfo ? leadCounty : "",
+      product_of_interest, timeframe_to_purchase, opt_in_sms, yard_preview_selection, lead_source,
+      hubspot_error: hubspotError || "",
+      "bot-field": "",
+    }).toString();
+    const res = await fetch("/", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+    if (!res.ok) throw new Error(`Netlify form ${res.status}`);
+  }
+
   async function submitLead() {
     setLeadSubmitError(null);
-    if (!leadName.trim() || !leadEmail.trim()) return;
-    setLeadSubmitting(true);
-    try {
-      const body = new URLSearchParams({
-        "form-name": "lead-capture",
-        name: leadName.trim(),
-        email: leadEmail.trim(),
-        phone: leadPhone.trim(),
-        pool: `${product.name} (${selectedSize.label})`,
-        "bot-field": "",
-      }).toString();
-      const res = await fetch("/", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body,
-      });
-      if (!res.ok) {
-        throw new Error(`Form submission failed (${res.status})`);
-      }
-      setLeadSubmitted(true);
-    } catch (err) {
-      console.error("Lead form submission error:", err);
-      // Do not hold the customer's preview hostage to a backend problem. Unlock
-      // it, but be honest on screen that their info was NOT sent.
-      setLeadDeliveryFailed(true);
-      setLeadSubmitted(true);
+    if (!leadReady) {
+      setLeadSubmitError("Please fill in every field so we can unlock your preview.");
+      return;
     }
+    setLeadSubmitting(true);
+    const fields = leadFields();
+    let hubspotError = null;
+    let delivered = false;
+    if (HUBSPOT.PORTAL_ID && HUBSPOT.FORM_GUID) {
+      try {
+        await sendToHubSpot(fields);
+        delivered = true;
+      } catch (err) {
+        console.error("HubSpot submission error:", err);
+        hubspotError = String(err.message || err).slice(0, 500);
+      }
+    }
+    if (!delivered) {
+      try {
+        await sendToNetlify(fields, hubspotError);
+        delivered = true;
+      } catch (err) {
+        console.error("Lead form submission error:", err);
+      }
+    }
+    // Do not hold the customer's preview hostage to a backend problem. Unlock
+    // it, but be honest on screen if their info was NOT sent.
+    if (!delivered) setLeadDeliveryFailed(true);
+    setLeadSubmitted(true);
     setLeadSubmitting(false);
   }
 
@@ -1188,14 +1342,14 @@ Match the existing lighting, camera angle, and perspective of the original photo
     <div style={{ background: "var(--deep)", minHeight: "100vh", fontFamily: "var(--font-body)" }} className="w-full">
       <div className="max-w-5xl mx-auto px-5 py-10">
         <div className="mb-8">
-          <img src={LOGO_DATA_URI} alt="Aloha Pools and Spas" style={{ height: 44, marginBottom: 16 }} />
-          <h1 style={{ fontFamily: "var(--font-display)", color: "var(--foam)" }} className="text-3xl md:text-4xl font-semibold mb-2">
+          <img src={LOGO_DATA_URI} alt="Aloha Pools and Spas" style={{ height: 56, marginBottom: 18 }} />
+          <h1 className="pv-title text-3xl md:text-4xl mb-3 pb-3" style={{ borderBottom: "1px solid #D5DEE8" }}>
             See it in your yard.
           </h1>
-          <p style={{ color: "rgba(251,250,247,0.65)" }} className="text-sm md:text-base max-w-2xl mb-1">
+          <p style={{ color: "rgba(30,51,80,0.85)" }} className="text-sm md:text-base max-w-2xl mb-1">
             Upload a photo, pick what you're adding, and preview it in your own space.
           </p>
-          <p style={{ color: "rgba(251,250,247,0.4)" }} className="text-xs max-w-2xl">
+          <p style={{ color: "rgba(30,51,80,0.6)" }} className="text-xs max-w-2xl">
             This is an AI-generated concept, not a final design, results can vary. A clear, well-lit photo with plenty of open space to work with gives the best results.
           </p>
         </div>
@@ -1204,7 +1358,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
           <div className="pv-waterline-track">
             <div className="pv-waterline-fill" style={{ width: `${waterFillPct}%` }} />
           </div>
-          <div className="flex justify-between mt-2 text-xs" style={{ color: "rgba(251,250,247,0.55)" }}>
+          <div className="flex justify-between mt-2 text-xs" style={{ color: "rgba(30,51,80,0.75)" }}>
             <span style={{ color: step >= 0 ? "var(--aqua-light)" : undefined, fontWeight: step === 0 ? 600 : 400 }}>1. Your yard</span>
             <span style={{ color: step >= 1 ? "var(--aqua-light)" : undefined, fontWeight: step === 1 ? 600 : 400 }}>2. Your pool</span>
             <span style={{ color: step >= 2 ? "var(--aqua-light)" : undefined, fontWeight: step === 2 ? 600 : 400 }}>3. Preview &amp; estimate</span>
@@ -1214,7 +1368,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
         {step === 0 && (
           <div className="pv-fade-in">
             {uploadError && (
-              <div className="rounded-lg p-3 mb-3 text-xs" style={{ background: "rgba(220,80,80,0.12)", color: "#ffb4b4", border: "1px solid rgba(220,80,80,0.3)" }}>
+              <div className="rounded-lg p-3 mb-3 text-xs" style={{ background: "rgba(220,80,80,0.12)", color: "#B42318", border: "1px solid rgba(220,80,80,0.3)" }}>
                 {uploadError}
               </div>
             )}
@@ -1228,7 +1382,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                   <Upload size={28} color="var(--aqua-light)" />
                 </div>
                 <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Upload a photo of your backyard</p>
-                <p style={{ color: "rgba(251,250,247,0.5)" }} className="text-sm">JPG or PNG, taken from where you'd view the pool</p>
+                <p style={{ color: "rgba(30,51,80,0.7)" }} className="text-sm">JPG or PNG, taken from where you'd view the pool</p>
               </div>
             )}
 
@@ -1276,26 +1430,26 @@ Match the existing lighting, camera angle, and perspective of the original photo
                   )}
                 </div>
 
-                <div className="rounded-xl p-3 mt-3" style={{ background: "rgba(111,168,208,0.08)", border: "1px solid rgba(111,168,208,0.2)" }}>
+                <div className="rounded-xl p-3 mt-3" style={{ background: "rgba(49,97,149,0.08)", border: "1px solid rgba(49,97,149,0.2)" }}>
                   {!scale && refPoints.length < 2 && (
-                    <p className="text-xs" style={{ color: "rgba(251,250,247,0.65)" }}>
+                    <p className="text-xs" style={{ color: "rgba(30,51,80,0.85)" }}>
                       Optional, but recommended: click two points in your photo that mark a known distance, like the two ends of a fence panel or a patio edge. This helps size the pool accurately in your preview. ({refPoints.length}/2 points marked)
                     </p>
                   )}
                   {!scale && refPoints.length === 2 && (
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-xs" style={{ color: "rgba(251,250,247,0.65)" }}>How far apart are those two points in real life?</p>
+                        <p className="text-xs" style={{ color: "rgba(30,51,80,0.85)" }}>How far apart are those two points in real life?</p>
                         <input
                           type="number" value={refFeetInput} onChange={(e) => setRefFeetInput(e.target.value)}
                           placeholder="feet" className="rounded-lg px-2 py-1 text-sm w-20"
-                          style={{ background: "rgba(255,255,255,0.06)", color: "var(--foam)", border: "1px solid rgba(111,168,208,0.2)" }}
+                          style={{ background: "var(--field)", color: "var(--foam)", border: "1px solid rgba(49,97,149,0.2)" }}
                         />
                         <button onClick={setReferenceScale} className="pv-btn-primary rounded-full px-3 py-1 text-xs font-medium">Set scale</button>
-                        <button onClick={clearReferenceScale} className="text-xs" style={{ color: "rgba(251,250,247,0.4)" }}>Clear</button>
+                        <button onClick={clearReferenceScale} className="text-xs" style={{ color: "rgba(30,51,80,0.6)" }}>Clear</button>
                       </div>
                       {refError && (
-                        <p className="text-xs mt-2" style={{ color: "#ffb4b4" }}>{refError}</p>
+                        <p className="text-xs mt-2" style={{ color: "#B42318" }}>{refError}</p>
                       )}
                     </div>
                   )}
@@ -1304,7 +1458,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                       <p className="text-xs flex items-center gap-1" style={{ color: "var(--aqua-light)" }}>
                         <Check size={12} /> Scale set from your reference measurement
                       </p>
-                      <button onClick={clearReferenceScale} className="text-xs" style={{ color: "rgba(251,250,247,0.4)" }}>Reset</button>
+                      <button onClick={clearReferenceScale} className="text-xs" style={{ color: "rgba(30,51,80,0.6)" }}>Reset</button>
                     </div>
                   )}
                 </div>
@@ -1326,20 +1480,20 @@ Match the existing lighting, camera angle, and perspective of the original photo
           <div className="pv-fade-in grid md:grid-cols-2 gap-6">
             <div>
               {photo && <img src={photo} alt="Your backyard" className="rounded-xl w-full object-cover mb-4" style={{ maxHeight: 180 }} />}
-              <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>What are you adding?</p>
+              <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>What are you adding?</p>
               <div className="flex gap-2 mb-4 flex-wrap">
                 {CATEGORIES.map((c) => (
                   <button key={c} onClick={() => selectCategory(c)} className={`pv-tab rounded-full px-3 py-1.5 text-xs font-semibold ${category === c ? "active" : ""}`}
-                    style={category === c ? {} : { background: "rgba(233,131,46,0.1)", color: "var(--gold)" }}>
+                    style={category === c ? {} : { background: "rgba(228,125,57,0.1)", color: "var(--gold)" }}>
                     {c}
                   </button>
                 ))}
               </div>
-              <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Choose a {category === "Pool" ? "pool" : category.toLowerCase()}</p>
+              <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>Choose a {category === "Pool" ? "pool" : category.toLowerCase()}</p>
               <div className="flex gap-2 mb-3 flex-wrap">
                 {materialsForCategory(category).map((m) => (
                   <button key={m} onClick={() => { setMaterial(m); setInstallType("All"); setCollection("All"); }} className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${material === m ? "active" : ""}`}
-                    style={material === m ? {} : { background: "rgba(111,168,208,0.1)", color: "var(--aqua-light)" }}>
+                    style={material === m ? {} : { background: "rgba(49,97,149,0.1)", color: "var(--aqua-light)" }}>
                     {m}
                   </button>
                 ))}
@@ -1348,7 +1502,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                 <div className="flex gap-2 mb-3 flex-wrap">
                   {["All", ...Array.from(new Set(PRODUCTS.filter((p) => p.category === "Hot Tub" && p.material === material).map((p) => p.collection)))].map((c) => (
                     <button key={c} onClick={() => setCollection(c)} className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${collection === c ? "active" : ""}`}
-                      style={collection === c ? {} : { background: "rgba(233,131,46,0.08)", color: "var(--gold)" }}>
+                      style={collection === c ? {} : { background: "rgba(228,125,57,0.08)", color: "var(--gold)" }}>
                       {c}
                     </button>
                   ))}
@@ -1358,7 +1512,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                 <div className="flex gap-2 mb-3 flex-wrap">
                   {["All", ...INSTALL_TYPES].map((t) => (
                     <button key={t} onClick={() => setInstallType(t)} className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${installType === t ? "active" : ""}`}
-                      style={installType === t ? {} : { background: "rgba(233,131,46,0.08)", color: "var(--gold)" }}>
+                      style={installType === t ? {} : { background: "rgba(228,125,57,0.08)", color: "var(--gold)" }}>
                       {t}
                     </button>
                   ))}
@@ -1370,7 +1524,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                   return (
                   <div key={p.id} onClick={() => selectProduct(p.id)}
                     className={`pv-card pv-select-ring rounded-xl p-3 cursor-pointer border flex gap-3 ${productId === p.id ? "active" : ""}`}
-                    style={{ borderColor: "rgba(111,168,208,0.15)" }}>
+                    style={{ borderColor: "rgba(49,97,149,0.15)" }}>
                     <div className="pv-product-img-placeholder rounded-lg shrink-0 flex items-center justify-center" style={{ width: 64, height: 64 }}>
                       {p.image ? <img src={p.image} alt={p.name} className="w-full h-full object-cover rounded-lg" /> : <Waves size={20} color="var(--aqua-light)" style={{ opacity: 0.5 }} />}
                     </div>
@@ -1379,7 +1533,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                         <p style={{ color: "var(--foam)" }} className="font-medium text-sm">{p.name}</p>
                         {productId === p.id && <Check size={16} color="var(--aqua-light)" />}
                       </div>
-                      <p style={{ color: "rgba(251,250,247,0.5)" }} className="text-xs mb-1">{p.description}</p>
+                      <p style={{ color: "rgba(30,51,80,0.7)" }} className="text-xs mb-1">{p.description}</p>
                       <div className="flex items-center gap-3 text-xs flex-wrap" style={{ color: "var(--aqua-light)" }}>
                         {SHOW_PRICING && <span className="pv-mono">from {formatMoney(minPrice)}</span>}
                         {p.sizes.length > 1 && <span>{p.sizes.length} sizes</span>}
@@ -1391,7 +1545,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
               </div>
               {hasMultipleShapes && (
                 <div className="mb-3">
-                  <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Shape</p>
+                  <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>Shape</p>
                   <div className="flex gap-2 flex-wrap">
                     {uniqueShapes.map((shape) => (
                       <button
@@ -1402,7 +1556,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                           if (firstOfShape >= 0) setSizeIndex(firstOfShape);
                         }}
                         className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${activeShape === shape ? "active" : ""}`}
-                        style={activeShape === shape ? {} : { background: "rgba(111,168,208,0.1)", color: "var(--aqua-light)" }}
+                        style={activeShape === shape ? {} : { background: "rgba(49,97,149,0.1)", color: "var(--aqua-light)" }}
                       >
                         {shape}
                       </button>
@@ -1412,7 +1566,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
               )}
               {sizeOptions.length > 1 && (
                 <div className="mb-5">
-                  <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>{hasMultipleShapes ? "Size" : "Choose a size"}</p>
+                  <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>{hasMultipleShapes ? "Size" : "Choose a size"}</p>
                   <div className="flex gap-2 flex-wrap">
                     {sizesForActiveShape.map((s) => {
                       const i = product.sizes.indexOf(s);
@@ -1420,7 +1574,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                       return (
                         <button key={s.label} onClick={() => selectSize(i)}
                           className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${sizeIndex === i ? "active" : ""}`}
-                          style={sizeIndex === i ? {} : { background: "rgba(111,168,208,0.1)", color: "var(--aqua-light)" }}>
+                          style={sizeIndex === i ? {} : { background: "rgba(49,97,149,0.1)", color: "var(--aqua-light)" }}>
                           {displayLabel}
                         </button>
                       );
@@ -1433,25 +1587,25 @@ Match the existing lighting, camera angle, and perspective of the original photo
             <div>
               {category === "Pool" && (
                 <>
-                  <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Decking</p>
+                  <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>Decking</p>
                   <div className="grid grid-cols-2 gap-2 mb-5">
                     {DECKING.map((d) => (
                       <div key={d.id} onClick={() => setDecking(d.id)} className={`pv-card pv-select-ring rounded-xl p-3 cursor-pointer border ${decking === d.id ? "active" : ""}`}
-                        style={{ borderColor: "rgba(111,168,208,0.15)" }}>
+                        style={{ borderColor: "rgba(49,97,149,0.15)" }}>
                         <p style={{ color: "var(--foam)" }} className="text-sm font-medium">{d.name}</p>
                         {SHOW_PRICING && <p style={{ color: "var(--aqua-light)" }} className="pv-mono text-xs">{d.price > 0 ? `+${formatMoney(d.price)}` : "Included"}</p>}
                       </div>
                     ))}
                   </div>
 
-                  <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Add-ons</p>
+                  <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>Add-ons</p>
                   <div className="grid grid-cols-2 gap-2 mb-6">
                     {FEATURES.map((f) => {
                       const IconC = f.icon;
                       const active = features.includes(f.id);
                       return (
                         <div key={f.id} onClick={() => toggleFeature(f.id)} className={`pv-card pv-select-ring rounded-xl p-3 cursor-pointer border flex items-start gap-2 ${active ? "active" : ""}`}
-                          style={{ borderColor: "rgba(111,168,208,0.15)" }}>
+                          style={{ borderColor: "rgba(49,97,149,0.15)" }}>
                           <IconC size={16} color="var(--aqua-light)" style={{ marginTop: 2 }} />
                           <div>
                             <p style={{ color: "var(--foam)" }} className="text-sm font-medium leading-tight">{f.name}</p>
@@ -1465,7 +1619,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
               )}
 
               <div className="flex justify-between items-center">
-                <button onClick={() => setStep(0)} className="text-sm flex items-center gap-1" style={{ color: "rgba(251,250,247,0.6)" }}>
+                <button onClick={() => setStep(0)} className="text-sm flex items-center gap-1" style={{ color: "rgba(30,51,80,0.8)" }}>
                   <RotateCcw size={14} /> Back
                 </button>
                 <button onClick={generatePreview} disabled={processing} className="pv-btn-primary rounded-full px-6 py-3 font-medium text-sm flex items-center gap-2">
@@ -1488,15 +1642,15 @@ Match the existing lighting, camera angle, and perspective of the original photo
         {step === 2 && !processing && (
           <div className="pv-fade-in grid md:grid-cols-5 gap-6">
             <div className="md:col-span-3">
-              <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Preview</p>
+              <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>Preview</p>
               <div className="pv-card rounded-2xl overflow-hidden relative">
                 {generatedImage && leadSubmitted ? (
                   <img src={generatedImage} alt="AI-generated pool concept" className="w-full object-cover" style={{ maxHeight: 360 }} />
                 ) : generatedImage && !leadSubmitted ? (
                   <>
                     <img src={generatedImage} alt="Your personalized preview" className="w-full object-cover" style={{ maxHeight: 360, filter: "blur(18px)", transform: "scale(1.05)" }} />
-                    <div className="absolute inset-0 flex items-center justify-center" style={{ background: "rgba(10,10,10,0.45)" }}>
-                      <p className="text-sm font-medium px-4 text-center" style={{ color: "var(--foam)" }}>Your preview is ready, enter your info to see it &rarr;</p>
+                    <div className="absolute inset-0 flex items-center justify-center" style={{ background: "rgba(30,51,80,0.5)" }}>
+                      <p className="text-sm font-semibold px-4 text-center" style={{ color: "#FFFFFF" }}>Your preview is ready, enter your info to see it &rarr;</p>
                     </div>
                   </>
                 ) : (
@@ -1510,18 +1664,18 @@ Match the existing lighting, camera angle, and perspective of the original photo
               </div>
               {generationError && (
                 <div className="rounded-lg p-3 mt-3" style={{ background: "rgba(220,80,80,0.12)", border: "1px solid rgba(220,80,80,0.3)" }}>
-                  <p className="text-xs" style={{ color: "#ffb4b4" }}>{generationError}</p>
+                  <p className="text-xs" style={{ color: "#B42318" }}>{generationError}</p>
                   <button
                     onClick={generatePreview}
                     disabled={processing}
                     className="rounded-full px-4 py-2 text-xs font-medium mt-2"
-                    style={{ background: "rgba(255,180,180,0.15)", color: "#ffb4b4", border: "1px solid rgba(220,80,80,0.4)", minHeight: 32 }}
+                    style={{ background: "rgba(220,80,80,0.08)", color: "#B42318", border: "1px solid rgba(220,80,80,0.4)", minHeight: 32 }}
                   >
                     {processing ? "Trying again..." : "Try again"}
                   </button>
                 </div>
               )}
-              <p style={{ color: "rgba(251,250,247,0.5)" }} className="text-xs mt-3 leading-relaxed">
+              <p style={{ color: "rgba(30,51,80,0.7)" }} className="text-xs mt-3 leading-relaxed">
                 {generatedImage && leadSubmitted
                   ? "AI-generated composite based on your photo and selections below."
                   : generatedImage
@@ -1535,21 +1689,50 @@ Match the existing lighting, camera angle, and perspective of the original photo
             <div className="md:col-span-2">
               {generatedImage && !leadSubmitted && (
                 <div className="pv-card rounded-xl p-4">
-                  <p className="text-sm font-medium mb-1" style={{ color: "var(--foam)" }}>See your result</p>
-                  <p className="text-xs mb-3" style={{ color: "rgba(251,250,247,0.5)" }}>Enter your info and we'll unlock your preview and have a design specialist follow up.</p>
-                  <div className="flex flex-col gap-2 mb-3">
-                    <input type="text" value={leadName} onChange={(e) => setLeadName(e.target.value)} placeholder="Full name"
-                      className="w-full rounded-lg px-3 py-2 text-sm" style={{ background: "rgba(255,255,255,0.06)", color: "var(--foam)", border: "1px solid rgba(111,168,208,0.2)" }} />
-                    <input type="email" value={leadEmail} onChange={(e) => setLeadEmail(e.target.value)} placeholder="Email"
-                      className="w-full rounded-lg px-3 py-2 text-sm" style={{ background: "rgba(255,255,255,0.06)", color: "var(--foam)", border: "1px solid rgba(111,168,208,0.2)" }} />
-                    <input type="tel" value={leadPhone} onChange={(e) => setLeadPhone(e.target.value)} placeholder="Phone (optional)"
-                      className="w-full rounded-lg px-3 py-2 text-sm" style={{ background: "rgba(255,255,255,0.06)", color: "var(--foam)", border: "1px solid rgba(111,168,208,0.2)" }} />
+                  <p className="pv-title text-lg mb-1">See your result</p>
+                  <p className="text-xs mb-3" style={{ color: "rgba(30,51,80,0.7)" }}>Enter your info and we'll unlock your preview and have a design specialist follow up.</p>
+                  <div className="flex flex-col gap-3 mb-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <label><span className="pv-field-label">First name<span className="req">*</span></span>
+                        <input type="text" autoComplete="given-name" value={leadFirst} onChange={(e) => setLeadFirst(e.target.value)} className="pv-field" /></label>
+                      <label><span className="pv-field-label">Last name<span className="req">*</span></span>
+                        <input type="text" autoComplete="family-name" value={leadLast} onChange={(e) => setLeadLast(e.target.value)} className="pv-field" /></label>
+                    </div>
+                    <label><span className="pv-field-label">Email<span className="req">*</span></span>
+                      <input type="email" autoComplete="email" value={leadEmail} onChange={(e) => setLeadEmail(e.target.value)} className="pv-field" /></label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label><span className="pv-field-label">Phone number<span className="req">*</span></span>
+                        <input type="tel" autoComplete="tel" value={leadPhone} onChange={(e) => setLeadPhone(e.target.value)} className="pv-field" /></label>
+                      <label><span className="pv-field-label">Postal code<span className="req">*</span></span>
+                        <input type="text" inputMode="numeric" autoComplete="postal-code" value={leadZip} onChange={(e) => setLeadZip(e.target.value)} className="pv-field" /></label>
+                    </div>
+                    <label><span className="pv-field-label">Which state do we get the privilege of serving?<span className="req">*</span></span>
+                      <select value={leadState} onChange={(e) => { setLeadState(e.target.value); setLeadCounty(""); }} className="pv-field">
+                        <option value="">Choose a state</option>
+                        {LEAD_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
+                      </select></label>
+                    {leadCountyInfo && (
+                      <label><span className="pv-field-label">{leadCountyInfo.label}<span className="req">*</span></span>
+                        <select value={leadCounty} onChange={(e) => setLeadCounty(e.target.value)} className="pv-field">
+                          <option value="">Choose a county</option>
+                          {leadCountyInfo.options.map((c) => <option key={c} value={c}>{c}</option>)}
+                        </select></label>
+                    )}
+                    <label><span className="pv-field-label">Timeframe to purchase<span className="req">*</span></span>
+                      <select value={leadTimeframe} onChange={(e) => setLeadTimeframe(e.target.value)} className="pv-field">
+                        <option value="">Choose one</option>
+                        {LEAD_TIMEFRAMES.map((t) => <option key={t} value={t}>{t}</option>)}
+                      </select></label>
+                    <label className="flex items-start gap-2 text-xs leading-relaxed" style={{ color: "rgba(30,51,80,0.8)" }}>
+                      <input type="checkbox" checked={leadSmsOptIn} onChange={(e) => setLeadSmsOptIn(e.target.checked)} style={{ marginTop: 3, accentColor: "var(--gold)" }} />
+                      <span>{SMS_CONSENT_TEXT}</span>
+                    </label>
                   </div>
                   {leadSubmitError && (
-                    <p className="text-xs mb-2" style={{ color: "#ffb4b4" }}>{leadSubmitError}</p>
+                    <p className="text-xs mb-2" style={{ color: "#B42318" }}>{leadSubmitError}</p>
                   )}
                   <button
-                    disabled={!leadName.trim() || !leadEmail.trim() || leadSubmitting}
+                    disabled={!leadReady || leadSubmitting}
                     onClick={submitLead}
                     className="pv-btn-primary rounded-full px-5 py-3 font-medium text-sm w-full text-center"
                   >
@@ -1562,7 +1745,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                 <>
                   {SHOW_PRICING && (
                     <>
-                      <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Estimate</p>
+                      <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>Estimate</p>
                       <div className="pv-card-light rounded-2xl p-5">
                         <div className="mb-4">
                           {lineItems.map((item, i) => (
@@ -1574,7 +1757,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                         </div>
                         <div className="pt-3" style={{ borderTop: "2px solid rgba(18,36,42,0.15)" }}>
                           <p className="text-xs mb-1" style={{ color: "rgba(18,36,42,0.6)" }}>Estimated project range</p>
-                          <p className="pv-mono text-2xl font-semibold" style={{ color: "var(--deep)" }}>
+                          <p className="pv-mono text-2xl font-semibold" style={{ color: "var(--aqua)" }}>
                             {formatMoney(lowEnd)} - {formatMoney(highEnd)}
                           </p>
                           <p className="text-xs mt-2" style={{ color: "rgba(18,36,42,0.55)" }}>
@@ -1585,8 +1768,8 @@ Match the existing lighting, camera angle, and perspective of the original photo
                     </>
                   )}
 
-                  <div className="rounded-xl p-3 mt-3" style={{ background: "rgba(233,131,46,0.08)", border: "1px solid rgba(233,131,46,0.25)" }}>
-                    <p className="text-xs leading-relaxed" style={{ color: "rgba(251,250,247,0.75)" }}>
+                  <div className="rounded-xl p-3 mt-3" style={{ background: "rgba(228,125,57,0.08)", border: "1px solid rgba(228,125,57,0.25)" }}>
+                    <p className="text-xs leading-relaxed" style={{ color: "rgba(30,51,80,0.95)" }}>
                       This visualization {SHOW_PRICING ? "and estimate are" : "is"} conceptual only, generated from the photo and options provided. Final design and pricing are subject to an on-site consultation with an Aloha Pools &amp; Spas design specialist.
                     </p>
                   </div>
@@ -1595,18 +1778,18 @@ Match the existing lighting, camera angle, and perspective of the original photo
                     {leadDeliveryFailed ? (
                       <>
                         <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Here's your preview!</p>
-                        <p style={{ color: "rgba(251,250,247,0.6)" }} className="text-sm">We had trouble saving your contact info. To talk with a design specialist, please call Aloha Pools at 731-885-2020.</p>
+                        <p style={{ color: "rgba(30,51,80,0.8)" }} className="text-sm">We had trouble saving your contact info. To talk with a design specialist, please call Aloha Pools at 731-885-2020.</p>
                       </>
                     ) : (
                       <>
-                        <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Thanks, {leadName.split(" ")[0] || "there"}!</p>
-                        <p style={{ color: "rgba(251,250,247,0.6)" }} className="text-sm">An Aloha Pools design specialist will follow up soon to schedule your on-site consultation.</p>
+                        <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Thanks, {leadFirst.trim() || "there"}!</p>
+                        <p style={{ color: "rgba(30,51,80,0.8)" }} className="text-sm">An Aloha Pools design specialist will follow up soon to schedule your on-site consultation.</p>
                       </>
                     )}
                   </div>
 
                   <div className="flex flex-col gap-2 mt-4">
-                    <button onClick={() => setStep(1)} className="rounded-full px-5 py-3 font-medium text-sm text-center" style={{ background: "transparent", color: "var(--aqua-light)", border: "1px solid rgba(111,168,208,0.3)" }}>
+                    <button onClick={() => setStep(1)} className="rounded-full px-5 py-3 font-medium text-sm text-center" style={{ background: "transparent", color: "var(--aqua-light)", border: "1px solid rgba(49,97,149,0.3)" }}>
                       Adjust design
                     </button>
                   </div>
@@ -1615,10 +1798,10 @@ Match the existing lighting, camera angle, and perspective of the original photo
 
               {!generatedImage && !leadSubmitted && (
                 <div className="flex flex-col gap-2">
-                  <p className="text-xs" style={{ color: "rgba(251,250,247,0.5)" }}>
+                  <p className="text-xs" style={{ color: "rgba(30,51,80,0.7)" }}>
                     {generationError ? "Adjust your design and try again." : "Preview not yet generated."}
                   </p>
-                  <button onClick={() => setStep(1)} className="rounded-full px-5 py-3 font-medium text-sm text-center" style={{ background: "transparent", color: "var(--aqua-light)", border: "1px solid rgba(111,168,208,0.3)" }}>
+                  <button onClick={() => setStep(1)} className="rounded-full px-5 py-3 font-medium text-sm text-center" style={{ background: "transparent", color: "var(--aqua-light)", border: "1px solid rgba(49,97,149,0.3)" }}>
                     Adjust design
                   </button>
                 </div>
