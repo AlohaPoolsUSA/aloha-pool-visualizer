@@ -862,12 +862,20 @@ function PoolVisualizer() {
     return `${category}: ${product.material} ${product.name} (${dims})`;
   }
 
+  // HubSpot's phone field expects a country code, like the +1 on Tina's form.
+  function formatPhone(raw) {
+    const d = raw.replace(/\D/g, "");
+    if (d.length === 10) return `+1${d}`;
+    if (d.length === 11 && d[0] === "1") return `+${d}`;
+    return raw.trim();
+  }
+
   function leadFields() {
     const fields = {
       firstname: leadFirst.trim(),
       lastname: leadLast.trim(),
       email: leadEmail.trim(),
-      phone: leadPhone.trim(),
+      phone: formatPhone(leadPhone),
       zip: leadZip.trim(),
       state_estimator: leadState,
       product_of_interest: productOfInterestFor(category, product.installType),
@@ -880,7 +888,12 @@ function PoolVisualizer() {
     return fields;
   }
 
-  async function sendToHubSpot(fields) {
+  // HubSpot rejects a whole submission when one field isn't on the form or a
+  // dropdown value doesn't match (errors FIELD_NOT_IN_FORM_DEFINITION and
+  // VALUE_NOT_IN_FIELD_DEFINITION). When that happens we send it once more
+  // without the rejected fields, so the contact still lands in HubSpot, and
+  // the full lead (every field) is also saved to Netlify with the error.
+  async function postToHubSpot(fields) {
     const hutk = (document.cookie.match(/(?:^|;\s*)hubspotutk=([^;]+)/) || [])[1];
     const payload = {
       fields: Object.entries(fields).map(([name, value]) => ({ objectTypeId: "0-1", name, value })),
@@ -890,11 +903,31 @@ function PoolVisualizer() {
       `https://api.hsforms.com/submissions/v3/integration/submit/${HUBSPOT.PORTAL_ID}/${HUBSPOT.FORM_GUID}`,
       { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }
     );
-    if (!res.ok) {
-      let detail = "";
-      try { detail = JSON.stringify((await res.json()).errors || ""); } catch (e) {}
-      throw new Error(`HubSpot ${res.status} ${detail}`.trim());
+    if (res.ok) return { ok: true, errors: [] };
+    let errors = [];
+    try { errors = (await res.json()).errors || []; } catch (e) {}
+    return { ok: false, status: res.status, errors };
+  }
+
+  async function sendToHubSpot(fields) {
+    const first = await postToHubSpot(fields);
+    if (first.ok) return { partialError: null };
+    const firstError = `HubSpot ${first.status} ${JSON.stringify(first.errors)}`;
+    const dropTypes = ["FIELD_NOT_IN_FORM_DEFINITION", "VALUE_NOT_IN_FIELD_DEFINITION"];
+    const rejected = new Set();
+    for (const err of first.errors) {
+      if (!dropTypes.includes(err.errorType)) continue;
+      const m = String(err.message || "").match(/fields\.([A-Za-z0-9_]+)/);
+      if (m && m[1] in fields) rejected.add(m[1]);
     }
+    const mustKeep = ["firstname", "lastname", "email"];
+    if (rejected.size && !mustKeep.some((f) => rejected.has(f))) {
+      const trimmed = Object.fromEntries(Object.entries(fields).filter(([k]) => !rejected.has(k)));
+      const second = await postToHubSpot(trimmed);
+      if (second.ok) return { partialError: `${firstError} | sent again without: ${[...rejected].join(", ")}` };
+      throw new Error(`${firstError} | retry: HubSpot ${second.status} ${JSON.stringify(second.errors)}`);
+    }
+    throw new Error(firstError);
   }
 
   async function sendToNetlify(fields, hubspotError) {
@@ -928,7 +961,12 @@ function PoolVisualizer() {
     let delivered = false;
     if (HUBSPOT.PORTAL_ID && HUBSPOT.FORM_GUID) {
       try {
-        await sendToHubSpot(fields);
+        const { partialError } = await sendToHubSpot(fields);
+        if (partialError) {
+          // HubSpot took the lead without some fields; keep a full copy too.
+          hubspotError = partialError.slice(0, 500);
+          try { await sendToNetlify(fields, hubspotError); } catch (e) { console.error("Netlify backup error:", e); }
+        }
         delivered = true;
       } catch (err) {
         console.error("HubSpot submission error:", err);
