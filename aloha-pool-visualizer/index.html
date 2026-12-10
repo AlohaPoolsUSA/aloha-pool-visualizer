@@ -119,147 +119,79 @@ function buildFiberglassSizes() {
 
 const PRODUCTS = [
   // ==========================================================================
-  // HOT TUB, SAUNA, and SWIM SPA entries below. Each needs a "category" field
-  // (Pool entries default to "Pool" automatically further down).
+  // HOT TUBS: every model listed on alohapoolsusa.com (Hot Spring, Caldera and
+  // Freeflow pages, plus the Aloha Collection listed on the Hot Spring page),
+  // checked Dec 10, 2026. Seats, jets, gallons and size come from those pages.
+  // `material` holds the brand and `collection` the series, so customers can
+  // filter brand first, then series. `height` is the cabinet height in inches.
   // ==========================================================================
-  { id: "ht-aloha-collection-532l", name: "Aloha Collection 532L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-aloha-collection-735", name: "Aloha Collection 735", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "7 ft x 7 ft", length: 7, width: 7, basePrice: 0 }] },
-  { id: "ht-aloha-collection-735l", name: "Aloha Collection 735L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-aloha-collection-772", name: "Aloha Collection 772", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-aloha-collection-772l", name: "Aloha Collection 772L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-aptos-premier", name: "Aptos Premier", material: "Freeflow", collection: "Premier Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Premier Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-aria", name: "Aria", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-aventine", name: "Aventine", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "5.33 ft x 5.33 ft", length: 5.33, width: 5.33, basePrice: 0 }] },
-  { id: "ht-azure", name: "Azure", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-azure-premier", name: "Azure Premier", material: "Freeflow", collection: "Premier Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Premier Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-beam", name: "Beam", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-cantabria", name: "Cantabria", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-cascina", name: "Cascina", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-celio", name: "Celio", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "7 ft x 5.42 ft", length: 7, width: 5.42, basePrice: 0 }] },
-  { id: "ht-envoy", name: "Envoy", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-excursion", name: "Excursion", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-excursion-premier", name: "Excursion Premier", material: "Freeflow", collection: "Premier Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Premier Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-flair", name: "Flair", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-flash", name: "Flash", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-florence", name: "Florence", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-geneva", name: "Geneva", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "7.42 ft x 7.42 ft", length: 7.42, width: 7.42, basePrice: 0 }] },
-  { id: "ht-grandee", name: "Grandee", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-jetsetter", name: "Jetsetter", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-jetsetter-lx", name: "Jetsetter LX", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-kauai", name: "Kauai", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-makena", name: "Makena", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-marino", name: "Marino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-martinique", name: "Martinique", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-mini", name: "Mini", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-monterey", name: "Monterey", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-monterey-premier", name: "Monterey Premier", material: "Freeflow", collection: "Premier Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Premier Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-niagara", name: "Niagara", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "7.42 ft x 7.42 ft", length: 7.42, width: 7.42, basePrice: 0 }] },
-  { id: "ht-pace", name: "Pace", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-palatino", name: "Palatino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-prism", name: "Prism", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-prodigy", name: "Prodigy", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-pulse", name: "Pulse", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-ravello", name: "Ravello", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-relay", name: "Relay", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-reunion", name: "Reunion", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-rhythm", name: "Rhythm", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-salina", name: "Salina", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-seychelles", name: "Seychelles", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-sovereign", name: "Sovereign", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-stride", name: "Stride", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-sx", name: "SX", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-tahitian", name: "Tahitian", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "7 ft x 7 ft", length: 7, width: 7, basePrice: 0 }] },
-  { id: "ht-tarino", name: "Tarino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-tristar", name: "Tristar", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-tx", name: "TX", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-vanguard", name: "Vanguard", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-vanto", name: "Vanto", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  {
-    id: "tylo-reflection",
-    name: "Reflection",
-    material: "Reflection",
-    category: "Sauna",
-    installType: "Indoor",
-    description: "Flagship traditional sauna: premium aspen wood, smoked glass, Crown heater, Bliss control panel, chromotherapy lighting. Indoor installation only.",
-    image: null,
-    sizes: [
-      { label: "3-Person (dimensions pending)", isCustom: true, basePrice: 65000 },
-      { label: "4-Person (79\" x 89\")", length: 7.4, width: 6.6, basePrice: 72000 },
-    ],
-  },
-  {
-    id: "tylo-halmstad",
-    name: "Halmstad",
-    material: "Halmstad",
-    category: "Sauna",
-    installType: "Indoor",
-    description: "Everyday-luxury traditional sauna: spacious wraparound seating, Sense Bliss 6 heater, Bluetooth sound, chromotherapy lighting. Indoor installation only.",
-    image: null,
-    sizes: [
-      { label: "2-Person (dimensions pending)", isCustom: true, basePrice: 42000 },
-      { label: "3-Person (dimensions pending)", isCustom: true, basePrice: 48000 },
-      { label: "4-Person (62\" x 86\")", length: 7.2, width: 5.2, basePrice: 55000 },
-    ],
-  },
-  {
-    id: "tylo-lulea",
-    name: "Lulea",
-    material: "Lulea",
-    category: "Sauna",
-    installType: "Indoor",
-    description: "PENDING RESEARCH: specific details and dimensions for this collection have not been confirmed yet. Placeholder entry only.",
-    image: null,
-    sizes: [
-      { label: "3-Person (dimensions pending)", isCustom: true, basePrice: 50000 },
-      { label: "4-Person (dimensions pending)", isCustom: true, basePrice: 58000 },
-    ],
-  },
-  {
-    id: "tylo-kiruna",
-    name: "Kiruna",
-    material: "Kiruna",
-    category: "Sauna",
-    installType: "Indoor",
-    description: "Infrared sauna with CarbonFlex low-EMR panels. Plugs into a standard 120V outlet, no electrician needed. Indoor installation only.",
-    image: null,
-    sizes: [
-      { label: "1-Person (dimensions pending)", isCustom: true, basePrice: 32000 },
-      { label: "2-Person (dimensions pending)", isCustom: true, basePrice: 38000 },
-      { label: "3-Person (44\" x 71\")", length: 5.9, width: 3.7, basePrice: 44000 },
-    ],
-  },
-  {
-    id: "tylo-kiruna-hybrid",
-    name: "Kiruna Hybrid",
-    material: "Kiruna Hybrid",
-    category: "Sauna",
-    installType: "Indoor",
-    description: "Switches between traditional rock-and-steam heat and CarbonFlex infrared at the touch of a button. Indoor installation only.",
-    image: null,
-    sizes: [{ label: "Model (dimensions pending)", isCustom: true, basePrice: 46000 }],
-  },
-  {
-    id: "hydropool-aquaplay",
-    name: "AquaPlay",
-    material: "Play",
-    category: "Swim Spa",
-    installType: "Outdoor",
-    description: "Family-fun focused swim spa, closer to a large hot tub than a lap pool. Self-cleaning, seats 9.",
-    image: null,
-    sizes: [{ label: "13FFP (150\" x 93\")", length: 12.5, width: 7.8, basePrice: 29990 }],
-  },
+  { id: "ht-aria", name: "Aria", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 5 adults, 35 jets, 325 gallons. Cabinet is 7'3\" x 7'3\" and 36\" tall.", image: null, sizes: [{ label: "7'3\" x 7'3\" x 36\" (seats 5)", length: 7.25, width: 7.25, height: 36.0, seats: 5, basePrice: 0 }] },
+  { id: "ht-envoy", name: "Envoy", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 5 adults, 43 jets, 390 gallons. Cabinet is 8'4\" x 7'7\" and 38\" tall.", image: null, sizes: [{ label: "8'4\" x 7'7\" x 38\" (seats 5)", length: 8.33, width: 7.58, height: 38.0, seats: 5, basePrice: 0 }] },
+  { id: "ht-grandee", name: "Grandee", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 7 adults, 43 jets, 450 gallons. Cabinet is 8'4\" x 7'7\" and 38\" tall.", image: null, sizes: [{ label: "8'4\" x 7'7\" x 38\" (seats 7)", length: 8.33, width: 7.58, height: 38.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-jetsetter", name: "Jetsetter", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 3 adults, 14 jets, 200 gallons. Cabinet is 7' x 5'8\" and 33\" tall.", image: null, sizes: [{ label: "7' x 5'8\" x 33\" (seats 3)", length: 7.0, width: 5.67, height: 33.0, seats: 3, basePrice: 0 }] },
+  { id: "ht-jetsetter-lx", name: "Jetsetter LX", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 3 adults, 22 jets, 210 gallons. Cabinet is 7' x 5'8\" and 33\" tall.", image: null, sizes: [{ label: "7' x 5'8\" x 33\" (seats 3)", length: 7.0, width: 5.67, height: 33.0, seats: 3, basePrice: 0 }] },
+  { id: "ht-prodigy", name: "Prodigy", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 5 adults, 28 jets, 290 gallons. Cabinet is 7' x 6'6\" and 33\" tall.", image: null, sizes: [{ label: "7' x 6'6\" x 33\" (seats 5)", length: 7.0, width: 6.5, height: 33.0, seats: 5, basePrice: 0 }] },
+  { id: "ht-sovereign", name: "Sovereign", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 6 adults, 28 jets, 315 gallons. Cabinet is 6'8\" x 7'9\" and 33\" tall.", image: null, sizes: [{ label: "6'8\" x 7'9\" x 33\" (seats 6)", length: 6.67, width: 7.75, height: 33.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-vanguard", name: "Vanguard", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 6 adults, 38 jets, 335 gallons. Cabinet is 7'3\" x 7'3\" and 36\" tall.", image: null, sizes: [{ label: "7'3\" x 7'3\" x 36\" (seats 6)", length: 7.25, width: 7.25, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-beam", name: "Beam", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Limelight Collection hot tub. Seats 4 adults, 19 jets, 295 gallons. Cabinet is 6'8\" x 6'8\" and 33\" tall.", image: null, sizes: [{ label: "6'8\" x 6'8\" x 33\" (seats 4)", length: 6.67, width: 6.67, height: 33.0, seats: 4, basePrice: 0 }] },
+  { id: "ht-flair", name: "Flair", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Limelight Collection hot tub. Seats 6 adults, 43 jets, 335 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 6)", length: 7.0, width: 7.0, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-flash", name: "Flash", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Limelight Collection hot tub. Seats 7 adults, 41 jets, 360 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 7)", length: 7.0, width: 7.0, height: 36.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-prism", name: "Prism", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Limelight Collection hot tub. Seats 7 adults, 73 jets, 525 gallons. Cabinet is 9'2\" x 7'7\" and 38\" tall.", image: null, sizes: [{ label: "9'2\" x 7'7\" x 38\" (seats 7)", length: 9.17, width: 7.58, height: 38.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-pulse", name: "Pulse", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Limelight Collection hot tub. Seats 7 adults, 49 jets, 445 gallons. Cabinet is 7'5\" x 7'5\" and 38\" tall.", image: null, sizes: [{ label: "7'5\" x 7'5\" x 38\" (seats 7)", length: 7.42, width: 7.42, height: 38.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-pace", name: "Pace", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Hot Spot Collection hot tub. Seats 5 adults, 24 jets, 300 gallons. Cabinet is 6'10\" x 6'10\" and 33\" tall.", image: null, sizes: [{ label: "6'10\" x 6'10\" x 33\" (seats 5)", length: 6.83, width: 6.83, height: 33.0, seats: 5, basePrice: 0 }] },
+  { id: "ht-relay", name: "Relay", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Hot Spot Collection hot tub. Seats 6 adults, 40 jets, 340 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 6)", length: 7.0, width: 7.0, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-rhythm", name: "Rhythm", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Hot Spot Collection hot tub. Seats 7 adults, 40 jets, 330 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 7)", length: 7.0, width: 7.0, height: 36.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-stride", name: "Stride", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Hot Spot Collection hot tub. Seats 3 adults, 20 jets, 225 gallons. Cabinet is 7' x 5'5\" and 29\" tall.", image: null, sizes: [{ label: "7' x 5'5\" x 29\" (seats 3)", length: 7.0, width: 5.42, height: 29.0, seats: 3, basePrice: 0 }] },
+  { id: "ht-sx", name: "SX", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Hot Spot Collection hot tub. Seats 3 adults, 18 jets, 230 gallons. Cabinet is 6' x 6'5\" and 33\" tall.", image: null, sizes: [{ label: "6' x 6'5\" x 33\" (seats 3)", length: 6.0, width: 6.42, height: 33.0, seats: 3, basePrice: 0 }] },
+  { id: "ht-tx", name: "TX", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Hot Spot Collection hot tub. Seats 2 adults, 11 jets, 190 gallons. Cabinet is 6' x 6' and 29\" tall.", image: null, sizes: [{ label: "6' x 6' x 29\" (seats 2)", length: 6.0, width: 6.0, height: 29.0, seats: 2, basePrice: 0 }] },
+  { id: "ht-aloha-collection-532l", name: "Aloha Collection 532L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha Collection hot tub. Seats 3 adults, 32 jets, 220 gallons. Cabinet is 5'6\" x 7' and 34\" tall.", image: null, sizes: [{ label: "5'6\" x 7' x 34\" (seats 3)", length: 5.5, width: 7.0, height: 34.0, seats: 3, basePrice: 0 }] },
+  { id: "ht-aloha-collection-735", name: "Aloha Collection 735", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha Collection hot tub. Seats 7 adults, 35 jets, 355 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 7)", length: 7.0, width: 7.0, height: 36.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-aloha-collection-735l", name: "Aloha Collection 735L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha Collection hot tub. Seats 6 adults, 35 jets, 345 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 6)", length: 7.0, width: 7.0, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-aloha-collection-772", name: "Aloha Collection 772", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha Collection hot tub. Seats 7 adults, 72 jets, 350 gallons. Cabinet is 7' x 7' and 34\" tall.", image: null, sizes: [{ label: "7' x 7' x 34\" (seats 7)", length: 7.0, width: 7.0, height: 34.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-aloha-collection-772l", name: "Aloha Collection 772L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha Collection hot tub. Seats 6 adults, 72 jets, 325 gallons. Cabinet is 7' x 7' and 34\" tall.", image: null, sizes: [{ label: "7' x 7' x 34\" (seats 6)", length: 7.0, width: 7.0, height: 34.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-cantabria", name: "Cantabria", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Utopia Series hot tub. Seats 8 adults, 74 jets, 615 gallons. Cabinet is 9' x 7'7\" and 38\" tall.", image: null, sizes: [{ label: "9' x 7'7\" x 38\" (seats 8)", length: 9.0, width: 7.58, height: 38.0, seats: 8, basePrice: 0 }] },
+  { id: "ht-florence", name: "Florence", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Utopia Series hot tub. Seats 6 adults, 46 jets, 360 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 6)", length: 7.0, width: 7.0, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-geneva", name: "Geneva", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Utopia Series hot tub. Seats 6 adults, 55 jets, 410 gallons. Cabinet is 7'5\" x 7'5\" and 38\" tall.", image: null, sizes: [{ label: "7'5\" x 7'5\" x 38\" (seats 6)", length: 7.42, width: 7.42, height: 38.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-niagara", name: "Niagara", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Utopia Series hot tub. Seats 7 adults, 52 jets, 400 gallons. Cabinet is 7'5\" x 7'5\" and 38\" tall.", image: null, sizes: [{ label: "7'5\" x 7'5\" x 38\" (seats 7)", length: 7.42, width: 7.42, height: 38.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-ravello", name: "Ravello", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Utopia Series hot tub. Seats 3 adults, 39 jets, 265 gallons. Cabinet is 7' x 5'6\" and 33\" tall.", image: null, sizes: [{ label: "7' x 5'6\" x 33\" (seats 3)", length: 7.0, width: 5.5, height: 33.0, seats: 3, basePrice: 0 }] },
+  { id: "ht-tahitian", name: "Tahitian", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Utopia Series hot tub. Seats 6 adults, 48 jets, 375 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 6)", length: 7.0, width: 7.0, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-kauai", name: "Kauai", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Paradise Series hot tub. Seats 3 adults, 31 jets, 230 gallons. Cabinet is 7' x 5'5\" and 29.5\" tall.", image: null, sizes: [{ label: "7' x 5'5\" x 29.5\" (seats 3)", length: 7.0, width: 5.42, height: 29.5, seats: 3, basePrice: 0 }] },
+  { id: "ht-makena", name: "Makena", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Paradise Series hot tub. Seats 6 adults, 46 jets, 395 gallons. Cabinet is 7'5\" x 7'5\" and 36\" tall.", image: null, sizes: [{ label: "7'5\" x 7'5\" x 36\" (seats 6)", length: 7.42, width: 7.42, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-martinique", name: "Martinique", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Paradise Series hot tub. Seats 5 adults, 34 jets, 285 gallons. Cabinet is 7'5\" x 6'4\" and 34\" tall.", image: null, sizes: [{ label: "7'5\" x 6'4\" x 34\" (seats 5)", length: 7.42, width: 6.33, height: 34.0, seats: 5, basePrice: 0 }] },
+  { id: "ht-reunion", name: "Reunion", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Paradise Series hot tub. Seats 7 adults, 38 jets, 350 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 7)", length: 7.0, width: 7.0, height: 36.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-salina", name: "Salina", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Paradise Series hot tub. Seats 7 adults, 40 jets, 420 gallons. Cabinet is 7'5\" x 7'5\" and 36\" tall.", image: null, sizes: [{ label: "7'5\" x 7'5\" x 36\" (seats 7)", length: 7.42, width: 7.42, height: 36.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-seychelles", name: "Seychelles", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Paradise Series hot tub. Seats 6 adults, 43 jets, 330 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 6)", length: 7.0, width: 7.0, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-aventine", name: "Aventine", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Vacanza Series hot tub. Seats 2 adults, 14 jets, 150 gallons. Cabinet is 5'4\" x 5'4\" and 29\" tall.", image: null, sizes: [{ label: "5'4\" x 5'4\" x 29\" (seats 2)", length: 5.33, width: 5.33, height: 29.0, seats: 2, basePrice: 0 }] },
+  { id: "ht-celio", name: "Celio", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Vacanza Series hot tub. Seats 3 adults, 18 jets, 215 gallons. Cabinet is 7' x 5'5\" and 29\" tall.", image: null, sizes: [{ label: "7' x 5'5\" x 29\" (seats 3)", length: 7.0, width: 5.42, height: 29.0, seats: 3, basePrice: 0 }] },
+  { id: "ht-marino", name: "Marino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Vacanza Series hot tub. Seats 6 adults, 35 jets, 360 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 6)", length: 7.0, width: 7.0, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-palatino", name: "Palatino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Vacanza Series hot tub. Seats 6 adults, 45 jets, 400 gallons. Cabinet is 7'5\" x 7'5\" and 38.5\" tall.", image: null, sizes: [{ label: "7'5\" x 7'5\" x 38.5\" (seats 6)", length: 7.42, width: 7.42, height: 38.5, seats: 6, basePrice: 0 }] },
+  { id: "ht-tarino", name: "Tarino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Vacanza Series hot tub. Seats 5 adults, 23 jets, 310 gallons. Cabinet is 6'10\" x 6'10\" and 33\" tall.", image: null, sizes: [{ label: "6'10\" x 6'10\" x 33\" (seats 5)", length: 6.83, width: 6.83, height: 33.0, seats: 5, basePrice: 0 }] },
+  { id: "ht-vanto", name: "Vanto", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Vacanza Series hot tub. Seats 7 adults, 35 jets, 375 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 7)", length: 7.0, width: 7.0, height: 36.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-azure", name: "Azure", material: "Freeflow", collection: "Freeflow Spas", category: "Hot Tub", installType: "Outdoor", description: "Freeflow Freeflow Spas hot tub. Seats 4 adults, 19 jets, 235 gallons. Cabinet is 6'8\" x 5'3\" and 33\" tall.", image: null, sizes: [{ label: "6'8\" x 5'3\" x 33\" (seats 4)", length: 6.67, width: 5.25, height: 33.0, seats: 4, basePrice: 0 }] },
+  { id: "ht-cascina", name: "Cascina", material: "Freeflow", collection: "Freeflow Spas", category: "Hot Tub", installType: "Outdoor", description: "Freeflow Freeflow Spas hot tub. Seats 4 adults, 17 jets, 190 gallons. Cabinet is 5'8\" x 5'3\" and 32\" tall.", image: null, sizes: [{ label: "5'8\" x 5'3\" x 32\" (seats 4)", length: 5.67, width: 5.25, height: 32.0, seats: 4, basePrice: 0 }] },
+  { id: "ht-excursion", name: "Excursion", material: "Freeflow", collection: "Freeflow Spas", category: "Hot Tub", installType: "Outdoor", description: "Freeflow Freeflow Spas hot tub. Seats 5 adults, 25 jets, 300 gallons. Cabinet is 7'2\" x 6'5\" and 33\" tall.", image: null, sizes: [{ label: "7'2\" x 6'5\" x 33\" (seats 5)", length: 7.17, width: 6.42, height: 33.0, seats: 5, basePrice: 0 }] },
+  { id: "ht-mini", name: "Mini", material: "Freeflow", collection: "Freeflow Spas", category: "Hot Tub", installType: "Outdoor", description: "Freeflow Freeflow Spas hot tub. Seats 2 adults, 10 jets, 120 gallons. Cabinet is 6' x 3'11\" and 29\" tall.", image: null, sizes: [{ label: "6' x 3'11\" x 29\" (seats 2)", length: 6.0, width: 3.92, height: 29.0, seats: 2, basePrice: 0 }] },
+  { id: "ht-monterey", name: "Monterey", material: "Freeflow", collection: "Freeflow Spas", category: "Hot Tub", installType: "Outdoor", description: "Freeflow Freeflow Spas hot tub. Seats 7 adults, 22 jets, 320 gallons. Cabinet is 7'4\" x 6'6\" and 34\" tall.", image: null, sizes: [{ label: "7'4\" x 6'6\" x 34\" (seats 7)", length: 7.33, width: 6.5, height: 34.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-tristar", name: "Tristar", material: "Freeflow", collection: "Freeflow Spas", category: "Hot Tub", installType: "Outdoor", description: "Freeflow Freeflow Spas hot tub. Seats 3 adults, 17 jets, 185 gallons. Cabinet is 5'10\" x 5'10\" and 31\" tall.", image: null, sizes: [{ label: "5'10\" x 5'10\" x 31\" (seats 3)", length: 5.83, width: 5.83, height: 31.0, seats: 3, basePrice: 0 }] },
+  // ==========================================================================
+  // SWIM SPAS: every Hydropool model listed on alohapoolsusa.com/swim-spas,
+  // checked Dec 10, 2026 (11 models across the Aquatic, Executive and Play
+  // collections). The site gives no width for these, so only the length that
+  // the model number names is loaded (14AX = 14 ft). `material` holds the
+  // collection so customers can filter by it.
+  // ==========================================================================
   {
     id: "hydropool-aquasport",
     name: "AquaSport",
     material: "Aquatic",
     category: "Swim Spa",
     installType: "Outdoor",
-    description: "Overall aquatic fitness center: hot tub functionality plus swimming and workout current. Width/depth not yet confirmed, length matches model name.",
+    description: "Hydropool Aquatic Collection swim spa: an all-round aquatic fitness spa that works as a hot tub plus a swim and workout current. The 17AX seats four.",
     image: null,
     sizes: [
-      { label: "14AX (14')", length: 14, width: null, basePrice: 35000 },
-      { label: "17AX (17')", length: 17, width: null, basePrice: 42000 },
-      { label: "19DTAX (19')", length: 19, width: null, basePrice: 48000 },
+      { label: "14AX (14 ft long)", length: 14, width: null, basePrice: 0 },
+      { label: "17AX (17 ft long, seats 4)", length: 17, width: null, seats: 4, basePrice: 0 },
+      { label: "19DTAX (19 ft long)", length: 19, width: null, basePrice: 0 },
     ],
   },
   {
@@ -268,26 +200,49 @@ const PRODUCTS = [
     material: "Aquatic",
     category: "Swim Spa",
     installType: "Outdoor",
-    description: "Dedicated daily-swim focus with V-Twin adjustable current jets. Width/depth not yet confirmed, length matches model name.",
+    description: "Hydropool Aquatic Collection swim spa built for daily swimming, with an adjustable swim current.",
     image: null,
     sizes: [
-      { label: "14AX (14')", length: 14, width: null, basePrice: 37000 },
-      { label: "17AX (17')", length: 17, width: null, basePrice: 44000 },
-      { label: "19AX (19')", length: 19, width: null, basePrice: 50000 },
+      { label: "14AX (14 ft long)", length: 14, width: null, basePrice: 0 },
+      { label: "17AX (17 ft long)", length: 17, width: null, basePrice: 0 },
+      { label: "19DTAX (19 ft long)", length: 19, width: null, basePrice: 0 },
     ],
   },
   {
-    id: "hydropool-executive",
-    name: "Executive",
+    id: "hydropool-executive-sport",
+    name: "Executive Sport",
     material: "Executive",
     category: "Swim Spa",
     installType: "Outdoor",
-    description: "Top-of-line collection, shell design closest to an actual in-ground pool. Patented Current Collector and V-Twin jets. Width/depth not yet confirmed.",
+    description: "Hydropool Executive Collection swim spa, the top-of-line shell that looks closest to an in-ground pool, set up for all-round fitness and relaxation.",
     image: null,
     sizes: [
-      { label: "16EX (16')", length: 16, width: null, basePrice: 45000 },
-      { label: "19EX (19')", length: 19, width: null, basePrice: 52000 },
+      { label: "16EX (16 ft long)", length: 16, width: null, basePrice: 0 },
+      { label: "19EX (19 ft long)", length: 19, width: null, basePrice: 0 },
     ],
+  },
+  {
+    id: "hydropool-executive-trainer",
+    name: "Executive Trainer",
+    material: "Executive",
+    category: "Swim Spa",
+    installType: "Outdoor",
+    description: "Hydropool Executive Collection swim spa, the top-of-line shell that looks closest to an in-ground pool, set up for dedicated swim training.",
+    image: null,
+    sizes: [
+      { label: "16EX (16 ft long)", length: 16, width: null, basePrice: 0 },
+      { label: "19EX (19 ft long)", length: 19, width: null, basePrice: 0 },
+    ],
+  },
+  {
+    id: "hydropool-aquaplay",
+    name: "AquaPlay",
+    material: "Play",
+    category: "Swim Spa",
+    installType: "Outdoor",
+    description: "Hydropool Play Collection: a compact pool and hot tub combo for family fun, closer to a large hot tub than a lap pool.",
+    image: null,
+    sizes: [{ label: "13 FFP (150\" x 93\")", length: 12.5, width: 7.75, basePrice: 0 }],
   },
   {
     id: "latham-select",
@@ -485,6 +440,25 @@ const PRODUCTS = [
     ],
   },
   {
+    id: "kodiak",
+    name: "Kodiak",
+    material: "Vinyl Liner",
+    installType: "Above Ground",
+    shape: "Round",
+    description: "Carvin Diamond Series: full 54\" aluminum wall, 100% resin frame, 7.5\" wide resin top ledge, salt and UV resistant.",
+    image: null,
+    sizes: [
+      { label: "12' Round", length: 12, width: 12, basePrice: 0 },
+      { label: "15' Round", length: 15, width: 15, basePrice: 0 },
+      { label: "18' Round", length: 18, width: 18, basePrice: 0 },
+      { label: "21' Round", length: 21, width: 21, basePrice: 0 },
+      { label: "24' Round", length: 24, width: 24, basePrice: 0 },
+      { label: "27' Round", length: 27, width: 27, basePrice: 0 },
+      { label: "30' Round", length: 30, width: 30, basePrice: 0 },
+      { label: "33' Round", length: 33, width: 33, basePrice: 0 },
+    ],
+  },
+  {
     id: "stealth",
     name: "Stealth",
     material: "Vinyl Liner",
@@ -516,7 +490,7 @@ const PRODUCTS = [
 ].map((p) => ({ category: "Pool", ...p }));
 
 // Safety check: flags a catalog entry that breaks the material/installType rule above.
-// Only applies to the Pool category, Hot Tub/Sauna/Swim Spa don't follow this rule.
+// Only applies to the Pool category, Hot Tub and Swim Spa don't follow this rule.
 PRODUCTS.forEach((p) => {
   if (p.category === "Pool" && p.installType !== "Inground" && p.material !== "Vinyl Liner") {
     console.warn(`Catalog rule violation: "${p.name}" is ${p.material} but set to ${p.installType}. Only Vinyl Liner supports Above Ground or Semi Inground.`);
@@ -564,7 +538,9 @@ const LOGO_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAACVkAAAN8CAY
 // changes, etc). Flip this back to true to restore price displays everywhere.
 const SHOW_PRICING = false;
 
-const CATEGORIES = ["Pool", "Hot Tub", "Sauna", "Swim Spa"];
+// Saunas were removed from the tool in Nov 2026, so the categories are Pool,
+// Hot Tub and Swim Spa. The category picker comes before the brand/material tabs.
+const CATEGORIES = ["Pool", "Hot Tub", "Swim Spa"];
 function materialsForCategory(cat) {
   return ["All", ...Array.from(new Set(PRODUCTS.filter((p) => p.category === cat).map((p) => p.material)))];
 }
@@ -1050,10 +1026,12 @@ function smoothClosedPathData(points) {
       const scaleHint = scale && photoDims
         ? (() => {
             const photoWidthFeet = photoDims.width / scale.pixelsPerFootNatural;
-            const itemWidthFeet = selectedSize.width;
+            // Swim spas only have a known length, so fall back to it when there's no width.
+            const itemWidthFeet = selectedSize.width || selectedSize.length;
+            const dimensionName = selectedSize.width ? "width" : "length";
             const widthPct = itemWidthFeet ? Math.round((itemWidthFeet / photoWidthFeet) * 100) : null;
             return widthPct
-              ? `Scale reference: based on a measurement the customer marked in this photo, the full photo width spans approximately ${Math.round(photoWidthFeet)} ft in real life. Size the item so its ${itemWidthFeet} ft width occupies roughly ${widthPct}% of the photo's horizontal frame, scaled and positioned realistically, matching the photo's actual perspective and vanishing point rather than looking flat or pasted on.`
+              ? `Scale reference: based on a measurement the customer marked in this photo, the full photo width spans approximately ${Math.round(photoWidthFeet)} ft in real life. Size the item so its ${itemWidthFeet} ft ${dimensionName} occupies roughly ${widthPct}% of the photo's horizontal frame, scaled and positioned realistically, matching the photo's actual perspective and vanishing point rather than looking flat or pasted on.`
               : "";
           })()
         : "";
@@ -1112,20 +1090,30 @@ ${equipmentInstruction}
 Match the existing lighting, camera angle, ground level, and perspective of the original photo exactly. Keep the house, landscaping, fences, and everything else in the photo unchanged. Photorealistic result, not a rendering or illustration.
 ${isNonRectangular ? `Final check before finishing: does the pool have a visible ${shapeKey} bend/curve, or did it end up as a plain rectangle? If it's a rectangle, that is incorrect, redraw the ${shapeKey} shape.` : ""}`;
       } else {
-        // Hot Tub, Sauna, Swim Spa: simpler "place this object in the space"
+        // Hot Tub and Swim Spa: a simpler "place this product in the yard"
         // prompt. No decking, no install-type wall logic, no pool amenities.
-        const settingNote =
-          category === "Sauna"
-            ? "This is an indoor product. Place it naturally within the room shown in the photo (matching the floor, walls, and lighting), not outdoors."
-            : "This is typically placed outdoors on a patio, deck, or a level pad near the house.";
+        const brandLine =
+          category === "Hot Tub"
+            ? `${product.material}${product.collection && product.collection !== product.material ? `, ${product.collection}` : ""}`
+            : `Hydropool ${product.material} Collection`;
+        const sizeLine = selectedSize.length && selectedSize.width
+          ? `Footprint approximately ${selectedSize.length} ft by ${selectedSize.width} ft${selectedSize.height ? `, with the cabinet about ${selectedSize.height} inches tall` : ""}.`
+          : selectedSize.length
+          ? `About ${selectedSize.length} ft long. Make it a long rectangle, roughly 7 to 8 ft wide, clearly longer than a hot tub.`
+          : "Sized sensibly to fit the visible space.";
+        const productLook =
+          category === "Hot Tub"
+            ? "a self-contained acrylic hot tub with a squared or rounded-corner cabinet, molded seats and jets inside, sitting above ground on a level concrete pad, paver patio, or deck. Show it with the cover off and the water visible. It is not a built-in or in-ground spa."
+            : "a self-contained above-ground swim spa: a long rectangular acrylic shell in a cabinet, with a swim lane and current jets at one end and a few seats or loungers at the other, sitting on a level concrete pad near the house. Show it with the cover off and the water visible. It is not an in-ground pool.";
 
-        prompt = `Edit this photo to realistically add a ${category.toLowerCase()}.
-Product: ${product.name} (${product.material} collection/brand), size: ${selectedSize.label}.
-${selectedSize.length ? `Dimensions approximately ${selectedSize.length} ft by ${selectedSize.width ? selectedSize.width + " ft" : "an appropriate width"}.` : "Sized sensibly to fit the visible space."}
+        prompt = `Edit this backyard photo to realistically add a ${category.toLowerCase()}.
+Product: ${product.name} (${brandLine}), size: ${selectedSize.label}.
+It should look like ${productLook}
+${sizeLine}
 ${scaleHint}
-${settingNote}
 Product details: ${product.description}
-Match the existing lighting, camera angle, and perspective of the original photo exactly. Keep everything else in the photo unchanged. Photorealistic result, not a rendering or illustration.`;
+Place it in a believable spot for this yard, such as on a patio or a level pad close to the house, and keep the yard's slope and ground level realistic around it.
+Match the existing lighting, camera angle, and perspective of the original photo exactly. Keep the house, landscaping, fences, and everything else in the photo unchanged. Photorealistic result, not a rendering or illustration.`;
       }
 
       let res;
