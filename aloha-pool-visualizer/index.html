@@ -2,39 +2,54 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Aloha Pools - Visualizer Prototype</title>
+<title>Aloha Pools - Yard Preview</title>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --deep: #0A0A0A; --deep2: #181818; --aqua: #2C5F8C; --aqua-light: #6FA8D0;
-    --gold: #E9832E; --sand: #EFE4D0; --foam: #FBFAF7; --ink: #12242A;
-    --font-display: 'Georgia', serif; --font-body: system-ui, sans-serif; --font-mono: 'Courier New', monospace;
+    /* Matched to alohapoolsusa.com (Dec 2026): white and light gray surfaces,
+       Aloha blue for headings and accents, Aloha orange for buttons and progress.
+       Variable names are kept from the old dark theme so the markup stays the same:
+       --deep is the page background, --deep2 the card surface, --foam the main
+       text color, --aqua / --aqua-light the blue accents, --gold the orange. */
+    --deep: #F3F6FA; --deep2: #FFFFFF; --aqua: #316195; --aqua-light: #2F6AA6;
+    --gold: #E47D39; --sand: #EFE4D0; --foam: #1E3350; --ink: #12242A;
+    --field: #F5F8FB; --field-border: #D5DEE8;
+    --font-display: 'Montserrat', system-ui, sans-serif; --font-body: 'Montserrat', system-ui, sans-serif; --font-mono: 'Montserrat', system-ui, sans-serif;
   }
-  body { margin: 0; background: var(--deep); }
-  .pv-card { background: var(--deep2); border: 1px solid rgba(111,168,208,0.15); }
-  .pv-card-light { background: var(--foam); }
-  .pv-btn-primary { background: var(--gold); color: var(--ink); transition: transform 0.15s ease, box-shadow 0.15s ease; }
-  .pv-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(233,131,46,0.35); }
+  body { margin: 0; background: var(--deep); font-family: var(--font-body); }
+  .pv-card { background: var(--deep2); border: 1px solid #E3E9F0; box-shadow: 0 2px 14px rgba(30,51,80,0.06); }
+  .pv-card-light { background: #F8F8F8; border: 1px solid #E3E9F0; }
+  .pv-btn-primary { background: var(--gold); color: #FFFFFF; font-weight: 700; border-radius: 999px !important; letter-spacing: 0.01em; transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease; }
+  .pv-btn-primary:hover { background: #D96E2A; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(228,125,57,0.35); }
   .pv-btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
   .pv-select-ring { transition: border-color 0.15s ease, background 0.15s ease; }
-  .pv-select-ring.active { border-color: var(--aqua) !important; background: rgba(44,95,140,0.12) !important; }
+  .pv-select-ring.active { border-color: var(--gold) !important; background: rgba(228,125,57,0.07) !important; }
   .pv-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-  .pv-waterline-track { position: relative; height: 34px; border-radius: 17px; background: rgba(255,255,255,0.06); overflow: hidden; border: 1px solid rgba(111,168,208,0.2); }
-  .pv-waterline-fill { position: absolute; inset: 0; background: linear-gradient(90deg, var(--aqua), var(--aqua-light)); transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+  .pv-title { font-family: var(--font-display); color: var(--aqua); font-weight: 700; }
+  .pv-section-label { font-weight: 700; letter-spacing: 0.06em; }
+  .pv-field { width: 100%; border-radius: 8px; padding: 9px 12px; font-size: 14px; background: var(--field); color: var(--foam); border: 1px solid var(--field-border); outline: none; }
+  .pv-field:focus { border-color: var(--aqua); box-shadow: 0 0 0 3px rgba(49,97,149,0.15); }
+  .pv-field-label { display: block; font-size: 12px; font-weight: 600; color: var(--foam); margin-bottom: 4px; }
+  .pv-field-label .req { color: #D14343; margin-left: 2px; }
+  .pv-waterline-track { position: relative; height: 20px; border-radius: 6px; background: #ECEFF3; overflow: hidden; border: 1px solid #E3E9F0; }
+  .pv-waterline-fill { position: absolute; inset: 0; background: var(--gold); transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
   .pv-fade-in { animation: pvFadeIn 0.4s ease both; }
   @keyframes pvFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-  .pv-shimmer { background: linear-gradient(100deg, rgba(255,255,255,0) 30%, rgba(111,168,208,0.25) 50%, rgba(255,255,255,0) 70%); background-size: 200% 100%; animation: pvShimmer 1.6s infinite; }
+  .pv-shimmer { background: linear-gradient(100deg, rgba(255,255,255,0) 30%, rgba(49,97,149,0.25) 50%, rgba(255,255,255,0) 70%); background-size: 200% 100%; animation: pvShimmer 1.6s infinite; }
   @keyframes pvShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   .pv-tab { transition: background 0.15s ease, color 0.15s ease; }
-  .pv-tab.active { background: var(--aqua); color: var(--deep); }
-  .pv-product-img-placeholder { background: repeating-linear-gradient(45deg, rgba(111,168,208,0.08), rgba(111,168,208,0.08) 10px, rgba(111,168,208,0.03) 10px, rgba(111,168,208,0.03) 20px); }
+  .pv-tab.active { background: var(--aqua); color: #FFFFFF; }
+  .pv-product-img-placeholder { background: repeating-linear-gradient(45deg, rgba(49,97,149,0.08), rgba(49,97,149,0.08) 10px, rgba(49,97,149,0.03) 10px, rgba(49,97,149,0.03) 20px); }
 
   /* Larger, easier-to-hit thumb for the rotate slider on all devices */
-  input[type="range"] { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px; background: rgba(111,168,208,0.25); outline: none; }
+  input[type="range"] { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px; background: rgba(49,97,149,0.25); outline: none; }
   input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); cursor: pointer; border: 2px solid white; }
   input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--gold); cursor: pointer; border: 2px solid white; }
 
@@ -45,6 +60,99 @@
     button { min-height: 40px; }
     input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="password"] { min-height: 40px; }
   }
+
+  /* HubSpot's embedded Yard Preview form. The current embed (na1) draws the
+     form inside an iframe, and Tina's theme uses near-white labels and body
+     text on a transparent background, so the frame sits on Aloha navy where
+     that text can be read. The orange submit button is already the form's.
+     css:"" on hbspt.forms.create strips HubSpot's legacy sheet; these rules
+     style an inline .hs-form if HubSpot ever renders one in the page. */
+  #aloha-yard-hs-form {
+    width: 100%;
+    min-height: 88px;
+    background: #1E3350;
+    border-radius: 12px;
+    padding: 6px 10px 10px;
+    box-sizing: border-box;
+  }
+  #aloha-yard-hs-form .hs-form-frame,
+  #aloha-yard-hs-form iframe {
+    width: 100% !important;
+    max-width: 100%;
+    border: 0;
+    display: block;
+  }
+  #aloha-yard-hs-form .hs-form,
+  #aloha-yard-hs-form .hs-form fieldset {
+    max-width: 100%;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  #aloha-yard-hs-form .hs-form .hs-form-field { margin-bottom: 12px; }
+  #aloha-yard-hs-form .hs-form label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--foam);
+    margin-bottom: 4px;
+    font-family: var(--font-body);
+  }
+  #aloha-yard-hs-form .hs-form .hs-form-required { color: #D14343; margin-left: 2px; }
+  #aloha-yard-hs-form .hs-form .hs-input,
+  #aloha-yard-hs-form .hs-form textarea,
+  #aloha-yard-hs-form .hs-form select {
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 16px;
+    background: var(--field);
+    color: var(--foam);
+    border: 1px solid var(--field-border);
+    font-family: var(--font-body);
+    min-height: 44px;
+  }
+  #aloha-yard-hs-form .hs-form .hs-input:focus,
+  #aloha-yard-hs-form .hs-form textarea:focus,
+  #aloha-yard-hs-form .hs-form select:focus {
+    border-color: var(--aqua);
+    box-shadow: 0 0 0 3px rgba(49,97,149,0.15);
+    outline: none;
+  }
+  #aloha-yard-hs-form .hs-form .hs-button,
+  #aloha-yard-hs-form .hs-form input[type="submit"] {
+    background: var(--gold);
+    color: #FFFFFF;
+    font-weight: 700;
+    border: 0;
+    border-radius: 999px;
+    padding: 12px 20px;
+    width: 100%;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 16px;
+    min-height: 44px;
+  }
+  #aloha-yard-hs-form .hs-form .hs-error-msgs,
+  #aloha-yard-hs-form .hs-form .hs-error-msg {
+    color: #B42318;
+    font-size: 12px;
+    list-style: none;
+    padding: 0;
+    margin: 4px 0 0;
+  }
+  #aloha-yard-hs-form .hs-form .legal-consent-container,
+  #aloha-yard-hs-form .hs-form .hs-richtext,
+  #aloha-yard-hs-form .hs-form .hs-form-booleancheckbox label {
+    font-size: 12px;
+    color: rgba(30,51,80,0.85);
+    line-height: 1.45;
+    font-weight: 400;
+  }
+  @media (max-width: 480px) {
+    #aloha-yard-hs-form { padding: 4px 6px 8px; border-radius: 10px; }
+  }
 </style>
 </head>
 <body>
@@ -52,17 +160,25 @@
 
 <!--
   Netlify Forms only detects forms present in the static HTML at deploy time.
-  Since this whole app is rendered by JavaScript, the real form the customer
-  sees doesn't exist in the raw HTML, so this hidden duplicate exists purely
-  so Netlify's bots register the "lead-capture" form name and fields. The
-  actual submission happens via a fetch() call from the React form below,
-  formatted to match what Netlify expects.
+  The form customers normally see is HubSpot's embed, which Netlify cannot
+  parse, and the fallback form is rendered by JavaScript. This hidden duplicate
+  exists so Netlify's build registers the "lead-capture" form name and fields.
+  A submission is posted with fetch() only when the HubSpot embed does not load.
 -->
 <form name="lead-capture" data-netlify="true" netlify-honeypot="bot-field" hidden>
-  <input type="text" name="name" />
+  <input type="text" name="firstname" />
+  <input type="text" name="lastname" />
   <input type="email" name="email" />
   <input type="tel" name="phone" />
-  <input type="text" name="pool" />
+  <input type="text" name="zip" />
+  <input type="text" name="state_estimator" />
+  <input type="text" name="county" />
+  <input type="text" name="product_of_interest" />
+  <input type="text" name="timeframe_to_purchase" />
+  <input type="text" name="opt_in_sms" />
+  <input type="text" name="yard_preview_selection" />
+  <input type="text" name="lead_source" />
+  <input type="text" name="hubspot_error" />
   <input type="text" name="bot-field" />
 </form>
 <script type="text/babel" data-presets="react">
@@ -119,147 +235,79 @@ function buildFiberglassSizes() {
 
 const PRODUCTS = [
   // ==========================================================================
-  // HOT TUB, SAUNA, and SWIM SPA entries below. Each needs a "category" field
-  // (Pool entries default to "Pool" automatically further down).
+  // HOT TUBS: every model listed on alohapoolsusa.com (Hot Spring, Caldera and
+  // Freeflow pages, plus the Aloha Collection listed on the Hot Spring page),
+  // checked Dec 10, 2026. Seats, jets, gallons and size come from those pages.
+  // `material` holds the brand and `collection` the series, so customers can
+  // filter brand first, then series. `height` is the cabinet height in inches.
   // ==========================================================================
-  { id: "ht-aloha-collection-532l", name: "Aloha Collection 532L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-aloha-collection-735", name: "Aloha Collection 735", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "7 ft x 7 ft", length: 7, width: 7, basePrice: 0 }] },
-  { id: "ht-aloha-collection-735l", name: "Aloha Collection 735L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-aloha-collection-772", name: "Aloha Collection 772", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-aloha-collection-772l", name: "Aloha Collection 772L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha hot tub from the Aloha Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-aptos-premier", name: "Aptos Premier", material: "Freeflow", collection: "Premier Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Premier Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-aria", name: "Aria", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-aventine", name: "Aventine", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "5.33 ft x 5.33 ft", length: 5.33, width: 5.33, basePrice: 0 }] },
-  { id: "ht-azure", name: "Azure", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-azure-premier", name: "Azure Premier", material: "Freeflow", collection: "Premier Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Premier Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-beam", name: "Beam", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-cantabria", name: "Cantabria", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-cascina", name: "Cascina", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-celio", name: "Celio", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "7 ft x 5.42 ft", length: 7, width: 5.42, basePrice: 0 }] },
-  { id: "ht-envoy", name: "Envoy", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-excursion", name: "Excursion", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-excursion-premier", name: "Excursion Premier", material: "Freeflow", collection: "Premier Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Premier Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-flair", name: "Flair", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-flash", name: "Flash", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-florence", name: "Florence", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-geneva", name: "Geneva", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "7.42 ft x 7.42 ft", length: 7.42, width: 7.42, basePrice: 0 }] },
-  { id: "ht-grandee", name: "Grandee", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-jetsetter", name: "Jetsetter", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-jetsetter-lx", name: "Jetsetter LX", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-kauai", name: "Kauai", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-makena", name: "Makena", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-marino", name: "Marino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-martinique", name: "Martinique", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-mini", name: "Mini", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-monterey", name: "Monterey", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-monterey-premier", name: "Monterey Premier", material: "Freeflow", collection: "Premier Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Premier Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-niagara", name: "Niagara", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "7.42 ft x 7.42 ft", length: 7.42, width: 7.42, basePrice: 0 }] },
-  { id: "ht-pace", name: "Pace", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-palatino", name: "Palatino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-prism", name: "Prism", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-prodigy", name: "Prodigy", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-pulse", name: "Pulse", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Limelight Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-ravello", name: "Ravello", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-relay", name: "Relay", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-reunion", name: "Reunion", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-rhythm", name: "Rhythm", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-salina", name: "Salina", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-seychelles", name: "Seychelles", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Paradise Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-sovereign", name: "Sovereign", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-stride", name: "Stride", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-sx", name: "SX", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-tahitian", name: "Tahitian", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Utopia Series.", image: null, sizes: [{ label: "7 ft x 7 ft", length: 7, width: 7, basePrice: 0 }] },
-  { id: "ht-tarino", name: "Tarino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-tristar", name: "Tristar", material: "Freeflow", collection: "Sport Series", category: "Hot Tub", installType: "Outdoor", description: "Freeflow hot tub from the Sport Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-tx", name: "TX", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Hot Spot Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-vanguard", name: "Vanguard", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring hot tub from the Highlife Collection.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  { id: "ht-vanto", name: "Vanto", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera hot tub from the Vacanza Series.", image: null, sizes: [{ label: "Dimensions pending", isCustom: true, basePrice: 0 }] },
-  {
-    id: "tylo-reflection",
-    name: "Reflection",
-    material: "Reflection",
-    category: "Sauna",
-    installType: "Indoor",
-    description: "Flagship traditional sauna: premium aspen wood, smoked glass, Crown heater, Bliss control panel, chromotherapy lighting. Indoor installation only.",
-    image: null,
-    sizes: [
-      { label: "3-Person (dimensions pending)", isCustom: true, basePrice: 65000 },
-      { label: "4-Person (79\" x 89\")", length: 7.4, width: 6.6, basePrice: 72000 },
-    ],
-  },
-  {
-    id: "tylo-halmstad",
-    name: "Halmstad",
-    material: "Halmstad",
-    category: "Sauna",
-    installType: "Indoor",
-    description: "Everyday-luxury traditional sauna: spacious wraparound seating, Sense Bliss 6 heater, Bluetooth sound, chromotherapy lighting. Indoor installation only.",
-    image: null,
-    sizes: [
-      { label: "2-Person (dimensions pending)", isCustom: true, basePrice: 42000 },
-      { label: "3-Person (dimensions pending)", isCustom: true, basePrice: 48000 },
-      { label: "4-Person (62\" x 86\")", length: 7.2, width: 5.2, basePrice: 55000 },
-    ],
-  },
-  {
-    id: "tylo-lulea",
-    name: "Lulea",
-    material: "Lulea",
-    category: "Sauna",
-    installType: "Indoor",
-    description: "PENDING RESEARCH: specific details and dimensions for this collection have not been confirmed yet. Placeholder entry only.",
-    image: null,
-    sizes: [
-      { label: "3-Person (dimensions pending)", isCustom: true, basePrice: 50000 },
-      { label: "4-Person (dimensions pending)", isCustom: true, basePrice: 58000 },
-    ],
-  },
-  {
-    id: "tylo-kiruna",
-    name: "Kiruna",
-    material: "Kiruna",
-    category: "Sauna",
-    installType: "Indoor",
-    description: "Infrared sauna with CarbonFlex low-EMR panels. Plugs into a standard 120V outlet, no electrician needed. Indoor installation only.",
-    image: null,
-    sizes: [
-      { label: "1-Person (dimensions pending)", isCustom: true, basePrice: 32000 },
-      { label: "2-Person (dimensions pending)", isCustom: true, basePrice: 38000 },
-      { label: "3-Person (44\" x 71\")", length: 5.9, width: 3.7, basePrice: 44000 },
-    ],
-  },
-  {
-    id: "tylo-kiruna-hybrid",
-    name: "Kiruna Hybrid",
-    material: "Kiruna Hybrid",
-    category: "Sauna",
-    installType: "Indoor",
-    description: "Switches between traditional rock-and-steam heat and CarbonFlex infrared at the touch of a button. Indoor installation only.",
-    image: null,
-    sizes: [{ label: "Model (dimensions pending)", isCustom: true, basePrice: 46000 }],
-  },
-  {
-    id: "hydropool-aquaplay",
-    name: "AquaPlay",
-    material: "Play",
-    category: "Swim Spa",
-    installType: "Outdoor",
-    description: "Family-fun focused swim spa, closer to a large hot tub than a lap pool. Self-cleaning, seats 9.",
-    image: null,
-    sizes: [{ label: "13FFP (150\" x 93\")", length: 12.5, width: 7.8, basePrice: 29990 }],
-  },
+  { id: "ht-aria", name: "Aria", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 5 adults, 35 jets, 325 gallons. Cabinet is 7'3\" x 7'3\" and 36\" tall.", image: null, sizes: [{ label: "7'3\" x 7'3\" x 36\" (seats 5)", length: 7.25, width: 7.25, height: 36.0, seats: 5, basePrice: 0 }] },
+  { id: "ht-envoy", name: "Envoy", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 5 adults, 43 jets, 390 gallons. Cabinet is 8'4\" x 7'7\" and 38\" tall.", image: null, sizes: [{ label: "8'4\" x 7'7\" x 38\" (seats 5)", length: 8.33, width: 7.58, height: 38.0, seats: 5, basePrice: 0 }] },
+  { id: "ht-grandee", name: "Grandee", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 7 adults, 43 jets, 450 gallons. Cabinet is 8'4\" x 7'7\" and 38\" tall.", image: null, sizes: [{ label: "8'4\" x 7'7\" x 38\" (seats 7)", length: 8.33, width: 7.58, height: 38.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-jetsetter", name: "Jetsetter", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 3 adults, 14 jets, 200 gallons. Cabinet is 7' x 5'8\" and 33\" tall.", image: null, sizes: [{ label: "7' x 5'8\" x 33\" (seats 3)", length: 7.0, width: 5.67, height: 33.0, seats: 3, basePrice: 0 }] },
+  { id: "ht-jetsetter-lx", name: "Jetsetter LX", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 3 adults, 22 jets, 210 gallons. Cabinet is 7' x 5'8\" and 33\" tall.", image: null, sizes: [{ label: "7' x 5'8\" x 33\" (seats 3)", length: 7.0, width: 5.67, height: 33.0, seats: 3, basePrice: 0 }] },
+  { id: "ht-prodigy", name: "Prodigy", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 5 adults, 28 jets, 290 gallons. Cabinet is 7' x 6'6\" and 33\" tall.", image: null, sizes: [{ label: "7' x 6'6\" x 33\" (seats 5)", length: 7.0, width: 6.5, height: 33.0, seats: 5, basePrice: 0 }] },
+  { id: "ht-sovereign", name: "Sovereign", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 6 adults, 28 jets, 315 gallons. Cabinet is 6'8\" x 7'9\" and 33\" tall.", image: null, sizes: [{ label: "6'8\" x 7'9\" x 33\" (seats 6)", length: 6.67, width: 7.75, height: 33.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-vanguard", name: "Vanguard", material: "Hot Spring", collection: "Highlife Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Highlife Collection hot tub. Seats 6 adults, 38 jets, 335 gallons. Cabinet is 7'3\" x 7'3\" and 36\" tall.", image: null, sizes: [{ label: "7'3\" x 7'3\" x 36\" (seats 6)", length: 7.25, width: 7.25, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-beam", name: "Beam", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Limelight Collection hot tub. Seats 4 adults, 19 jets, 295 gallons. Cabinet is 6'8\" x 6'8\" and 33\" tall.", image: null, sizes: [{ label: "6'8\" x 6'8\" x 33\" (seats 4)", length: 6.67, width: 6.67, height: 33.0, seats: 4, basePrice: 0 }] },
+  { id: "ht-flair", name: "Flair", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Limelight Collection hot tub. Seats 6 adults, 43 jets, 335 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 6)", length: 7.0, width: 7.0, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-flash", name: "Flash", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Limelight Collection hot tub. Seats 7 adults, 41 jets, 360 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 7)", length: 7.0, width: 7.0, height: 36.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-prism", name: "Prism", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Limelight Collection hot tub. Seats 7 adults, 73 jets, 525 gallons. Cabinet is 9'2\" x 7'7\" and 38\" tall.", image: null, sizes: [{ label: "9'2\" x 7'7\" x 38\" (seats 7)", length: 9.17, width: 7.58, height: 38.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-pulse", name: "Pulse", material: "Hot Spring", collection: "Limelight Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Limelight Collection hot tub. Seats 7 adults, 49 jets, 445 gallons. Cabinet is 7'5\" x 7'5\" and 38\" tall.", image: null, sizes: [{ label: "7'5\" x 7'5\" x 38\" (seats 7)", length: 7.42, width: 7.42, height: 38.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-pace", name: "Pace", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Hot Spot Collection hot tub. Seats 5 adults, 24 jets, 300 gallons. Cabinet is 6'10\" x 6'10\" and 33\" tall.", image: null, sizes: [{ label: "6'10\" x 6'10\" x 33\" (seats 5)", length: 6.83, width: 6.83, height: 33.0, seats: 5, basePrice: 0 }] },
+  { id: "ht-relay", name: "Relay", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Hot Spot Collection hot tub. Seats 6 adults, 40 jets, 340 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 6)", length: 7.0, width: 7.0, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-rhythm", name: "Rhythm", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Hot Spot Collection hot tub. Seats 7 adults, 40 jets, 330 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 7)", length: 7.0, width: 7.0, height: 36.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-stride", name: "Stride", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Hot Spot Collection hot tub. Seats 3 adults, 20 jets, 225 gallons. Cabinet is 7' x 5'5\" and 29\" tall.", image: null, sizes: [{ label: "7' x 5'5\" x 29\" (seats 3)", length: 7.0, width: 5.42, height: 29.0, seats: 3, basePrice: 0 }] },
+  { id: "ht-sx", name: "SX", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Hot Spot Collection hot tub. Seats 3 adults, 18 jets, 230 gallons. Cabinet is 6' x 6'5\" and 33\" tall.", image: null, sizes: [{ label: "6' x 6'5\" x 33\" (seats 3)", length: 6.0, width: 6.42, height: 33.0, seats: 3, basePrice: 0 }] },
+  { id: "ht-tx", name: "TX", material: "Hot Spring", collection: "Hot Spot Collection", category: "Hot Tub", installType: "Outdoor", description: "Hot Spring Hot Spot Collection hot tub. Seats 2 adults, 11 jets, 190 gallons. Cabinet is 6' x 6' and 29\" tall.", image: null, sizes: [{ label: "6' x 6' x 29\" (seats 2)", length: 6.0, width: 6.0, height: 29.0, seats: 2, basePrice: 0 }] },
+  { id: "ht-aloha-collection-532l", name: "Aloha Collection 532L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha Collection hot tub. Seats 3 adults, 32 jets, 220 gallons. Cabinet is 5'6\" x 7' and 34\" tall.", image: null, sizes: [{ label: "5'6\" x 7' x 34\" (seats 3)", length: 5.5, width: 7.0, height: 34.0, seats: 3, basePrice: 0 }] },
+  { id: "ht-aloha-collection-735", name: "Aloha Collection 735", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha Collection hot tub. Seats 7 adults, 35 jets, 355 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 7)", length: 7.0, width: 7.0, height: 36.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-aloha-collection-735l", name: "Aloha Collection 735L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha Collection hot tub. Seats 6 adults, 35 jets, 345 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 6)", length: 7.0, width: 7.0, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-aloha-collection-772", name: "Aloha Collection 772", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha Collection hot tub. Seats 7 adults, 72 jets, 350 gallons. Cabinet is 7' x 7' and 34\" tall.", image: null, sizes: [{ label: "7' x 7' x 34\" (seats 7)", length: 7.0, width: 7.0, height: 34.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-aloha-collection-772l", name: "Aloha Collection 772L", material: "Aloha White Label", collection: "Aloha Collection", category: "Hot Tub", installType: "Outdoor", description: "Aloha Collection hot tub. Seats 6 adults, 72 jets, 325 gallons. Cabinet is 7' x 7' and 34\" tall.", image: null, sizes: [{ label: "7' x 7' x 34\" (seats 6)", length: 7.0, width: 7.0, height: 34.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-cantabria", name: "Cantabria", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Utopia Series hot tub. Seats 8 adults, 74 jets, 615 gallons. Cabinet is 9' x 7'7\" and 38\" tall.", image: null, sizes: [{ label: "9' x 7'7\" x 38\" (seats 8)", length: 9.0, width: 7.58, height: 38.0, seats: 8, basePrice: 0 }] },
+  { id: "ht-florence", name: "Florence", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Utopia Series hot tub. Seats 6 adults, 46 jets, 360 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 6)", length: 7.0, width: 7.0, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-geneva", name: "Geneva", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Utopia Series hot tub. Seats 6 adults, 55 jets, 410 gallons. Cabinet is 7'5\" x 7'5\" and 38\" tall.", image: null, sizes: [{ label: "7'5\" x 7'5\" x 38\" (seats 6)", length: 7.42, width: 7.42, height: 38.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-niagara", name: "Niagara", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Utopia Series hot tub. Seats 7 adults, 52 jets, 400 gallons. Cabinet is 7'5\" x 7'5\" and 38\" tall.", image: null, sizes: [{ label: "7'5\" x 7'5\" x 38\" (seats 7)", length: 7.42, width: 7.42, height: 38.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-ravello", name: "Ravello", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Utopia Series hot tub. Seats 3 adults, 39 jets, 265 gallons. Cabinet is 7' x 5'6\" and 33\" tall.", image: null, sizes: [{ label: "7' x 5'6\" x 33\" (seats 3)", length: 7.0, width: 5.5, height: 33.0, seats: 3, basePrice: 0 }] },
+  { id: "ht-tahitian", name: "Tahitian", material: "Caldera", collection: "Utopia Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Utopia Series hot tub. Seats 6 adults, 48 jets, 375 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 6)", length: 7.0, width: 7.0, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-kauai", name: "Kauai", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Paradise Series hot tub. Seats 3 adults, 31 jets, 230 gallons. Cabinet is 7' x 5'5\" and 29.5\" tall.", image: null, sizes: [{ label: "7' x 5'5\" x 29.5\" (seats 3)", length: 7.0, width: 5.42, height: 29.5, seats: 3, basePrice: 0 }] },
+  { id: "ht-makena", name: "Makena", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Paradise Series hot tub. Seats 6 adults, 46 jets, 395 gallons. Cabinet is 7'5\" x 7'5\" and 36\" tall.", image: null, sizes: [{ label: "7'5\" x 7'5\" x 36\" (seats 6)", length: 7.42, width: 7.42, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-martinique", name: "Martinique", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Paradise Series hot tub. Seats 5 adults, 34 jets, 285 gallons. Cabinet is 7'5\" x 6'4\" and 34\" tall.", image: null, sizes: [{ label: "7'5\" x 6'4\" x 34\" (seats 5)", length: 7.42, width: 6.33, height: 34.0, seats: 5, basePrice: 0 }] },
+  { id: "ht-reunion", name: "Reunion", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Paradise Series hot tub. Seats 7 adults, 38 jets, 350 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 7)", length: 7.0, width: 7.0, height: 36.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-salina", name: "Salina", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Paradise Series hot tub. Seats 7 adults, 40 jets, 420 gallons. Cabinet is 7'5\" x 7'5\" and 36\" tall.", image: null, sizes: [{ label: "7'5\" x 7'5\" x 36\" (seats 7)", length: 7.42, width: 7.42, height: 36.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-seychelles", name: "Seychelles", material: "Caldera", collection: "Paradise Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Paradise Series hot tub. Seats 6 adults, 43 jets, 330 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 6)", length: 7.0, width: 7.0, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-aventine", name: "Aventine", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Vacanza Series hot tub. Seats 2 adults, 14 jets, 150 gallons. Cabinet is 5'4\" x 5'4\" and 29\" tall.", image: null, sizes: [{ label: "5'4\" x 5'4\" x 29\" (seats 2)", length: 5.33, width: 5.33, height: 29.0, seats: 2, basePrice: 0 }] },
+  { id: "ht-celio", name: "Celio", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Vacanza Series hot tub. Seats 3 adults, 18 jets, 215 gallons. Cabinet is 7' x 5'5\" and 29\" tall.", image: null, sizes: [{ label: "7' x 5'5\" x 29\" (seats 3)", length: 7.0, width: 5.42, height: 29.0, seats: 3, basePrice: 0 }] },
+  { id: "ht-marino", name: "Marino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Vacanza Series hot tub. Seats 6 adults, 35 jets, 360 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 6)", length: 7.0, width: 7.0, height: 36.0, seats: 6, basePrice: 0 }] },
+  { id: "ht-palatino", name: "Palatino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Vacanza Series hot tub. Seats 6 adults, 45 jets, 400 gallons. Cabinet is 7'5\" x 7'5\" and 38.5\" tall.", image: null, sizes: [{ label: "7'5\" x 7'5\" x 38.5\" (seats 6)", length: 7.42, width: 7.42, height: 38.5, seats: 6, basePrice: 0 }] },
+  { id: "ht-tarino", name: "Tarino", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Vacanza Series hot tub. Seats 5 adults, 23 jets, 310 gallons. Cabinet is 6'10\" x 6'10\" and 33\" tall.", image: null, sizes: [{ label: "6'10\" x 6'10\" x 33\" (seats 5)", length: 6.83, width: 6.83, height: 33.0, seats: 5, basePrice: 0 }] },
+  { id: "ht-vanto", name: "Vanto", material: "Caldera", collection: "Vacanza Series", category: "Hot Tub", installType: "Outdoor", description: "Caldera Vacanza Series hot tub. Seats 7 adults, 35 jets, 375 gallons. Cabinet is 7' x 7' and 36\" tall.", image: null, sizes: [{ label: "7' x 7' x 36\" (seats 7)", length: 7.0, width: 7.0, height: 36.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-azure", name: "Azure", material: "Freeflow", collection: "Freeflow Spas", category: "Hot Tub", installType: "Outdoor", description: "Freeflow Freeflow Spas hot tub. Seats 4 adults, 19 jets, 235 gallons. Cabinet is 6'8\" x 5'3\" and 33\" tall.", image: null, sizes: [{ label: "6'8\" x 5'3\" x 33\" (seats 4)", length: 6.67, width: 5.25, height: 33.0, seats: 4, basePrice: 0 }] },
+  { id: "ht-cascina", name: "Cascina", material: "Freeflow", collection: "Freeflow Spas", category: "Hot Tub", installType: "Outdoor", description: "Freeflow Freeflow Spas hot tub. Seats 4 adults, 17 jets, 190 gallons. Cabinet is 5'8\" x 5'3\" and 32\" tall.", image: null, sizes: [{ label: "5'8\" x 5'3\" x 32\" (seats 4)", length: 5.67, width: 5.25, height: 32.0, seats: 4, basePrice: 0 }] },
+  { id: "ht-excursion", name: "Excursion", material: "Freeflow", collection: "Freeflow Spas", category: "Hot Tub", installType: "Outdoor", description: "Freeflow Freeflow Spas hot tub. Seats 5 adults, 25 jets, 300 gallons. Cabinet is 7'2\" x 6'5\" and 33\" tall.", image: null, sizes: [{ label: "7'2\" x 6'5\" x 33\" (seats 5)", length: 7.17, width: 6.42, height: 33.0, seats: 5, basePrice: 0 }] },
+  { id: "ht-mini", name: "Mini", material: "Freeflow", collection: "Freeflow Spas", category: "Hot Tub", installType: "Outdoor", description: "Freeflow Freeflow Spas hot tub. Seats 2 adults, 10 jets, 120 gallons. Cabinet is 6' x 3'11\" and 29\" tall.", image: null, sizes: [{ label: "6' x 3'11\" x 29\" (seats 2)", length: 6.0, width: 3.92, height: 29.0, seats: 2, basePrice: 0 }] },
+  { id: "ht-monterey", name: "Monterey", material: "Freeflow", collection: "Freeflow Spas", category: "Hot Tub", installType: "Outdoor", description: "Freeflow Freeflow Spas hot tub. Seats 7 adults, 22 jets, 320 gallons. Cabinet is 7'4\" x 6'6\" and 34\" tall.", image: null, sizes: [{ label: "7'4\" x 6'6\" x 34\" (seats 7)", length: 7.33, width: 6.5, height: 34.0, seats: 7, basePrice: 0 }] },
+  { id: "ht-tristar", name: "Tristar", material: "Freeflow", collection: "Freeflow Spas", category: "Hot Tub", installType: "Outdoor", description: "Freeflow Freeflow Spas hot tub. Seats 3 adults, 17 jets, 185 gallons. Cabinet is 5'10\" x 5'10\" and 31\" tall.", image: null, sizes: [{ label: "5'10\" x 5'10\" x 31\" (seats 3)", length: 5.83, width: 5.83, height: 31.0, seats: 3, basePrice: 0 }] },
+  // ==========================================================================
+  // SWIM SPAS: every Hydropool model listed on alohapoolsusa.com/swim-spas,
+  // checked Dec 10, 2026 (11 models across the Aquatic, Executive and Play
+  // collections). The site gives no width for these, so only the length that
+  // the model number names is loaded (14AX = 14 ft). `material` holds the
+  // collection so customers can filter by it.
+  // ==========================================================================
   {
     id: "hydropool-aquasport",
     name: "AquaSport",
     material: "Aquatic",
     category: "Swim Spa",
     installType: "Outdoor",
-    description: "Overall aquatic fitness center: hot tub functionality plus swimming and workout current. Width/depth not yet confirmed, length matches model name.",
+    description: "Hydropool Aquatic Collection swim spa: an all-round aquatic fitness spa that works as a hot tub plus a swim and workout current. The 17AX seats four.",
     image: null,
     sizes: [
-      { label: "14AX (14')", length: 14, width: null, basePrice: 35000 },
-      { label: "17AX (17')", length: 17, width: null, basePrice: 42000 },
-      { label: "19DTAX (19')", length: 19, width: null, basePrice: 48000 },
+      { label: "14AX (14 ft long)", length: 14, width: null, basePrice: 0 },
+      { label: "17AX (17 ft long, seats 4)", length: 17, width: null, seats: 4, basePrice: 0 },
+      { label: "19DTAX (19 ft long)", length: 19, width: null, basePrice: 0 },
     ],
   },
   {
@@ -268,26 +316,49 @@ const PRODUCTS = [
     material: "Aquatic",
     category: "Swim Spa",
     installType: "Outdoor",
-    description: "Dedicated daily-swim focus with V-Twin adjustable current jets. Width/depth not yet confirmed, length matches model name.",
+    description: "Hydropool Aquatic Collection swim spa built for daily swimming, with an adjustable swim current.",
     image: null,
     sizes: [
-      { label: "14AX (14')", length: 14, width: null, basePrice: 37000 },
-      { label: "17AX (17')", length: 17, width: null, basePrice: 44000 },
-      { label: "19AX (19')", length: 19, width: null, basePrice: 50000 },
+      { label: "14AX (14 ft long)", length: 14, width: null, basePrice: 0 },
+      { label: "17AX (17 ft long)", length: 17, width: null, basePrice: 0 },
+      { label: "19DTAX (19 ft long)", length: 19, width: null, basePrice: 0 },
     ],
   },
   {
-    id: "hydropool-executive",
-    name: "Executive",
+    id: "hydropool-executive-sport",
+    name: "Executive Sport",
     material: "Executive",
     category: "Swim Spa",
     installType: "Outdoor",
-    description: "Top-of-line collection, shell design closest to an actual in-ground pool. Patented Current Collector and V-Twin jets. Width/depth not yet confirmed.",
+    description: "Hydropool Executive Collection swim spa, the top-of-line shell that looks closest to an in-ground pool, set up for all-round fitness and relaxation.",
     image: null,
     sizes: [
-      { label: "16EX (16')", length: 16, width: null, basePrice: 45000 },
-      { label: "19EX (19')", length: 19, width: null, basePrice: 52000 },
+      { label: "16EX (16 ft long)", length: 16, width: null, basePrice: 0 },
+      { label: "19EX (19 ft long)", length: 19, width: null, basePrice: 0 },
     ],
+  },
+  {
+    id: "hydropool-executive-trainer",
+    name: "Executive Trainer",
+    material: "Executive",
+    category: "Swim Spa",
+    installType: "Outdoor",
+    description: "Hydropool Executive Collection swim spa, the top-of-line shell that looks closest to an in-ground pool, set up for dedicated swim training.",
+    image: null,
+    sizes: [
+      { label: "16EX (16 ft long)", length: 16, width: null, basePrice: 0 },
+      { label: "19EX (19 ft long)", length: 19, width: null, basePrice: 0 },
+    ],
+  },
+  {
+    id: "hydropool-aquaplay",
+    name: "AquaPlay",
+    material: "Play",
+    category: "Swim Spa",
+    installType: "Outdoor",
+    description: "Hydropool Play Collection: a compact pool and hot tub combo for family fun, closer to a large hot tub than a lap pool.",
+    image: null,
+    sizes: [{ label: "13 FFP (150\" x 93\")", length: 12.5, width: 7.75, basePrice: 0 }],
   },
   {
     id: "latham-select",
@@ -485,6 +556,25 @@ const PRODUCTS = [
     ],
   },
   {
+    id: "kodiak",
+    name: "Kodiak",
+    material: "Vinyl Liner",
+    installType: "Above Ground",
+    shape: "Round",
+    description: "Carvin Diamond Series: full 54\" aluminum wall, 100% resin frame, 7.5\" wide resin top ledge, salt and UV resistant.",
+    image: null,
+    sizes: [
+      { label: "12' Round", length: 12, width: 12, basePrice: 0 },
+      { label: "15' Round", length: 15, width: 15, basePrice: 0 },
+      { label: "18' Round", length: 18, width: 18, basePrice: 0 },
+      { label: "21' Round", length: 21, width: 21, basePrice: 0 },
+      { label: "24' Round", length: 24, width: 24, basePrice: 0 },
+      { label: "27' Round", length: 27, width: 27, basePrice: 0 },
+      { label: "30' Round", length: 30, width: 30, basePrice: 0 },
+      { label: "33' Round", length: 33, width: 33, basePrice: 0 },
+    ],
+  },
+  {
     id: "stealth",
     name: "Stealth",
     material: "Vinyl Liner",
@@ -516,7 +606,7 @@ const PRODUCTS = [
 ].map((p) => ({ category: "Pool", ...p }));
 
 // Safety check: flags a catalog entry that breaks the material/installType rule above.
-// Only applies to the Pool category, Hot Tub/Sauna/Swim Spa don't follow this rule.
+// Only applies to the Pool category, Hot Tub and Swim Spa don't follow this rule.
 PRODUCTS.forEach((p) => {
   if (p.category === "Pool" && p.installType !== "Inground" && p.material !== "Vinyl Liner") {
     console.warn(`Catalog rule violation: "${p.name}" is ${p.material} but set to ${p.installType}. Only Vinyl Liner supports Above Ground or Semi Inground.`);
@@ -564,7 +654,149 @@ const LOGO_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAACVkAAAN8CAY
 // changes, etc). Flip this back to true to restore price displays everywhere.
 const SHOW_PRICING = false;
 
-const CATEGORIES = ["Pool", "Hot Tub", "Sauna", "Swim Spa"];
+// Saunas were removed from the tool in Nov 2026, so the categories are Pool,
+// Hot Tub and Swim Spa. The category picker comes before the brand/material tabs.
+const CATEGORIES = ["Pool", "Hot Tub", "Swim Spa"];
+
+/* ---------------------------------------------------------------------------
+   Lead form. The customer sees HubSpot's own embed of Tina's "Aloha Yard
+   Preview Lead Form" (portal 40117408, region na1), so reCAPTCHA stays on
+   the form and we never post to the Forms API. Submitting that embed unlocks
+   the preview. If the embed script does not load, the same fields go to the
+   Netlify form "lead-capture" instead.
+--------------------------------------------------------------------------- */
+const HUBSPOT = {
+  PORTAL_ID: "40117408",                              // Aloha HubSpot account
+  FORM_GUID: "50091cd0-364a-45e2-9519-98835b56d989",  // Aloha Yard Preview Lead Form
+  REGION: "na1",
+};
+const HUBSPOT_EMBED_SRC = "https://js.hsforms.net/forms/embed/v2.js";
+const HUBSPOT_FORM_TARGET = "aloha-yard-hs-form";
+const HUBSPOT_EMBED_TIMEOUT_MS = 6000;
+const LEAD_SOURCE = "Visualizer";
+
+// Dropdown choices copied from the HubSpot form on alohapoolsusa.com
+// (Schedule Consultation page, read Dec 10, 2026). Indiana is left out for
+// now (John, Dec 10): the Yard Preview form has no Indiana county property.
+const LEAD_STATES = ["AR", "IL", "KY", "MO", "MS", "TN"];
+const LEAD_COUNTIES = {
+  AR: { field: "arkansas_counties", label: "Arkansas County", options: ["Baxter", "Clay", "Cleburne", "Craighead", "Crittenden", "Cross", "Fulton", "Grant", "Greene", "Independance", "Izard", "Jackson", "Jefferson", "Lawrence", "Lonoke", "Marion", "Mississippi", "Poinsett", "Prairie", "Randolph", "Searcy", "Sharp", "St. Francis", "Stone", "Van Buren", "White", "Woodruff"] },
+  IL: { field: "illinois_counties", label: "Illinois County", options: ["Alexander", "Bond", "Clay", "Clinton", "Crawford", "Edwards", "Effingham", "Fayette", "Franklin", "Gallatin", "Hamilton", "Hardin", "Jackson", "Jasper", "Jefferson", "Jersey", "Johnson", "Lawrence", "Macoupin", "Madison", "Marion", "Massac", "Monroe", "Perry", "Pope", "Pulaski", "Randolph", "Richland", "Saline", "St. Clair", "Union", "Wabash", "Washington", "Wayne", "White", "Williamson"] },
+  KY: { field: "kentucky_counties", label: "Kentucky County", options: ["Adair", "Allen", "Anderson", "Ballard", "Barren", "Boyle", "Breckinridge", "Bullitt", "Butler", "Caldwell", "Calloway", "Carlisle", "Casey", "Christian", "Clinton", "Crittenden", "Cumberland", "Daviess", "Edmonson", "Fulton", "Graves", "Grayson", "Green", "Hancock", "Hardin", "Hart", "Henderson", "Hickman", "Hopkins", "LaRue", "Livingston", "Logan", "Lyon", "Marion", "Marshall", "McCracken", "McLean", "Meade", "Mercer", "Metcalfe", "Monroe", "Muhlenberg", "Nelson", "Ohio", "Russell", "Simpson", "Spencer", "Taylor", "Todd", "Trigg", "Union", "Warren", "Washington", "Webster"] },
+  MO: { field: "missouri_counties", label: "Missouri County", options: ["Bollinger", "Boone", "Butler", "Callaway", "Cape Girardeau", "Carter", "Cole", "Crawford", "Dent", "Dunklin", "Franklin", "Gasconade", "Howell", "Iron", "Jefferson", "Lincoln", "Madison", "Maries", "Mississippi", "Montgomery", "New Madrid", "Oregon", "Osage", "Pemiscot", "Perry", "Phelps", "Pulaski", "Reynolds", "Ripley", "Scott", "Shannon", "St. Charles", "St. Francois", "St. Genevieve", "St. Louis", "Stoddard", "Texas", "Warren", "Washington", "Wayne"] },
+  MS: { field: "mississippi_counties", label: "Mississippi County", options: ["Alcorn", "Benton", "DeSoto", "Itawamba", "Lafayette", "Lee", "Marshall", "Panola", "Pontotoc", "Prentiss", "Tate", "Tippah", "Tishomingo", "Tunica", "Union"] },
+  TN: { field: "tennessee_counties", label: "Tennessee County", options: ["Bedford", "Benton", "Carroll", "Cheatham", "Chester", "Crockett", "Davidson", "Decatur", "Dickson", "Dyer", "Fayette", "Gibson", "Giles", "Hardeman", "Hardin", "Haywood", "Henderson", "Henry", "Hickman", "Houston", "Humphreys", "Lake", "Lauderdale", "Lawrence", "Lewis", "Lincoln", "Macon", "Madison", "Marshall", "Maury", "McNairy", "Montgomery", "Moore", "Obion", "Perry", "Robertson", "Rutherford", "Shelby", "Smith", "Stewart", "Sumner", "Tipton", "Trousdale", "Wayne", "Weakley", "Williamson", "Wilson"] },
+};
+const LEAD_TIMEFRAMES = [
+  "I'm ready to buy now!",
+  "I'm relaxed - 3-6 months",
+  "I'm still planning - 6-9 months",
+  "I just started looking - 9+ months of dreaming",
+];
+// Product of Interest is a checkbox list in HubSpot, so we send the matching
+// option for what the customer previewed. Their exact pick goes in the
+// free-text field yard_preview_selection.
+function productOfInterestFor(category, installType) {
+  if (category === "Hot Tub") return "New Hot Tub";
+  if (category === "Swim Spa") return "New Swim Spa";
+  if (installType === "Above Ground") return "New Above Ground Pool";
+  if (installType === "Semi Inground") return "New Semi-Inground Pool";
+  return "New Inground Pool";
+}
+const SMS_CONSENT_TEXT = "I agree to receive recurring automated text messages at the phone number provided. Msg & data rates may apply. Msg frequency varies. Reply HELP for help and STOP to cancel.";
+
+function loadHubSpotEmbedScript() {
+  return new Promise((resolve, reject) => {
+    if (window.hbspt && window.hbspt.forms && typeof window.hbspt.forms.create === "function") {
+      resolve();
+      return;
+    }
+    const existing = document.querySelector('script[src="' + HUBSPOT_EMBED_SRC + '"]');
+    const script = existing || document.createElement("script");
+    let settled = false;
+    function finish(err) {
+      if (settled) return;
+      settled = true;
+      if (err) reject(err);
+      else resolve();
+    }
+    script.addEventListener("load", () => {
+      if (window.hbspt && window.hbspt.forms) finish();
+      else finish(new Error("HubSpot embed loaded without hbspt.forms"));
+    });
+    script.addEventListener("error", () => finish(new Error("HubSpot embed script failed")));
+    if (!existing) {
+      script.src = HUBSPOT_EMBED_SRC;
+      script.async = true;
+      script.charset = "utf-8";
+      document.head.appendChild(script);
+    }
+  });
+}
+
+// Hidden fields on this form are contact properties. The embed renders them
+// inside a cross-origin frame, so the value is written with HubSpot's
+// setFieldValue (string, then a one-item array, which is how lead_source
+// comes back). An inline form, if HubSpot renders one, gets the input value
+// plus input and change events.
+function hubSpotFieldMatches(got, value) {
+  if (Array.isArray(got)) return got.filter(Boolean).join("") === value;
+  return got != null && String(got) === value;
+}
+
+function currentHubSpotForm() {
+  try {
+    const forms = window.HubSpotFormsV4 && window.HubSpotFormsV4.getForms && window.HubSpotFormsV4.getForms();
+    if (!forms || !forms.length) return null;
+    for (let i = 0; i < forms.length; i++) {
+      if (forms[i].getFormId && forms[i].getFormId() === HUBSPOT.FORM_GUID) return forms[i];
+    }
+    return forms[0];
+  } catch (e) {
+    return null;
+  }
+}
+
+async function writeHubSpotField(form, name, value) {
+  if (!form || typeof form.setFieldValue !== "function" || !value) return false;
+  const keys = ["0-1/" + name, name];
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    const candidates = [value, [value]];
+    for (let c = 0; c < candidates.length; c++) {
+      try { form.setFieldValue(key, candidates[c]); } catch (e) { continue; }
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      let got = null;
+      try { got = await form.getFieldValue(key); } catch (e) { continue; }
+      if (hubSpotFieldMatches(got, value)) return true;
+    }
+  }
+  return false;
+}
+
+function setHubSpotHiddenInput(form, name, value) {
+  const fromJquery = form && form[0];
+  const root = (fromJquery && fromJquery.querySelector && fromJquery)
+    || (form && form.querySelector && form)
+    || document.getElementById(HUBSPOT_FORM_TARGET);
+  if (!root || !root.querySelector) return;
+  const input = root.querySelector('input[name="' + name + '"], input[name="0-1/' + name + '"]');
+  if (!input) return;
+  input.value = value;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  if (form && form.find) {
+    const el = form.find('input[name="' + name + '"], input[name="0-1/' + name + '"]');
+    if (el && el.length && el.val) {
+      el.val(value);
+      if (el.trigger) {
+        el.trigger("input");
+        el.trigger("change");
+      }
+    }
+  }
+}
+
 function materialsForCategory(cat) {
   return ["All", ...Array.from(new Set(PRODUCTS.filter((p) => p.category === cat).map((p) => p.material)))];
 }
@@ -593,9 +825,19 @@ function PoolVisualizer() {
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadSubmitError, setLeadSubmitError] = useState(null);
   const [leadDeliveryFailed, setLeadDeliveryFailed] = useState(false); // true if the info could not be sent; preview still unlocks
-  const [leadName, setLeadName] = useState("");
+  const [leadFirst, setLeadFirst] = useState("");
+  const [leadLast, setLeadLast] = useState("");
   const [leadEmail, setLeadEmail] = useState("");
   const [leadPhone, setLeadPhone] = useState("");
+  const [leadZip, setLeadZip] = useState("");
+  const [leadState, setLeadState] = useState("");
+  const [leadCounty, setLeadCounty] = useState("");
+  const [leadTimeframe, setLeadTimeframe] = useState("");
+  const [leadSmsOptIn, setLeadSmsOptIn] = useState(false); // must stay unchecked by default
+  const [hsMode, setHsMode] = useState("pending"); // pending | embed | fallback
+  const hsApiRef = useRef(null);
+  const yardSelectionRef = useRef("");
+  const leadUnlockedRef = useRef(false);
   const [refPoints, setRefPoints] = useState([]);
   const [refFeetInput, setRefFeetInput] = useState("");
   const [refError, setRefError] = useState(null);
@@ -630,6 +872,153 @@ function PoolVisualizer() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category, material, installType, collection]);
+
+  // Mount HubSpot's embed when the preview is ready to unlock. Listeners are
+  // registered before hbspt.forms.create so the na1 frame's ready event is
+  // not missed. v2 callbacks cover an inline form; the frame fires
+  // hs-form-event and hsFormCallback instead, and either path unlocks once.
+  useEffect(() => {
+    if (!generatedImage || leadSubmitted) return undefined;
+    let cancelled = false;
+    let pushedSelection = false;
+    leadUnlockedRef.current = false;
+    setHsMode("pending");
+
+    function unlockLead(firstName) {
+      if (cancelled || leadUnlockedRef.current) return;
+      leadUnlockedRef.current = true;
+      if (firstName) setLeadFirst(String(firstName).trim());
+      setLeadDeliveryFailed(false);
+      setLeadSubmitted(true);
+    }
+
+    function firstNameFrom(value) {
+      if (Array.isArray(value)) return value[0] || "";
+      return value || "";
+    }
+
+    async function pushSelection(form) {
+      const selection = yardSelectionRef.current;
+      if (form) hsApiRef.current = form;
+      const api = form || hsApiRef.current;
+      if (api) {
+        await writeHubSpotField(api, "yard_preview_selection", selection);
+        await writeHubSpotField(api, "lead_source", LEAD_SOURCE);
+      }
+      setHubSpotHiddenInput(form, "yard_preview_selection", selection);
+      setHubSpotHiddenInput(form, "lead_source", LEAD_SOURCE);
+    }
+
+    function markEmbedReady(form) {
+      if (cancelled) return;
+      const api = form || hsApiRef.current || currentHubSpotForm();
+      if (api) hsApiRef.current = api;
+      setHsMode("embed");
+      clearTimeout(timeoutId);
+      if (api && !pushedSelection) {
+        pushedSelection = true;
+        pushSelection(api);
+      }
+    }
+
+    function onReady(event) {
+      const detail = event && event.detail;
+      if (detail && detail.formId && detail.formId !== HUBSPOT.FORM_GUID) return;
+      let form = null;
+      try {
+        if (window.HubSpotFormsV4 && window.HubSpotFormsV4.getFormFromEvent) {
+          form = window.HubSpotFormsV4.getFormFromEvent(event);
+        }
+      } catch (e) { /* frame not ready yet */ }
+      markEmbedReady(form);
+    }
+
+    async function onSuccess(event) {
+      const detail = event && event.detail;
+      if (detail && detail.formId && detail.formId !== HUBSPOT.FORM_GUID) return;
+      let first = "";
+      try {
+        const form = window.HubSpotFormsV4.getFormFromEvent(event);
+        first = firstNameFrom(await form.getFieldValue("0-1/firstname"));
+      } catch (e) { /* thank-you still unlocks */ }
+      unlockLead(first);
+    }
+
+    function onMessage(event) {
+      const data = event.data;
+      if (!data || data.type !== "hsFormCallback") return;
+      if (data.id && data.id !== HUBSPOT.FORM_GUID) return;
+      if (data.eventName === "onFormReady") markEmbedReady(null);
+      if (data.eventName === "onFormSubmitted") {
+        const payload = data.data || {};
+        const values = payload.submissionValues || payload;
+        unlockLead(firstNameFrom(values.firstname));
+      }
+    }
+
+    window.addEventListener("hs-form-event:on-ready", onReady);
+    window.addEventListener("hs-form-event:on-submission:success", onSuccess);
+    window.addEventListener("message", onMessage);
+
+    const timeoutId = setTimeout(() => {
+      if (cancelled || pushedSelection) return;
+      const root = document.getElementById(HUBSPOT_FORM_TARGET);
+      const appeared = root && root.querySelector("iframe, form");
+      if (appeared) markEmbedReady(hsApiRef.current);
+      else setHsMode("fallback");
+    }, HUBSPOT_EMBED_TIMEOUT_MS);
+
+    const root = document.getElementById(HUBSPOT_FORM_TARGET);
+    const observer = root && new MutationObserver(() => {
+      if (root.querySelector("iframe, form")) markEmbedReady(hsApiRef.current);
+    });
+    if (observer && root) observer.observe(root, { childList: true, subtree: true });
+
+    loadHubSpotEmbedScript().then(() => {
+      if (cancelled || !window.hbspt || !window.hbspt.forms) {
+        if (!cancelled) setHsMode("fallback");
+        return;
+      }
+      if (!document.getElementById(HUBSPOT_FORM_TARGET)) return;
+      window.hbspt.forms.create({
+        region: HUBSPOT.REGION,
+        portalId: HUBSPOT.PORTAL_ID,
+        formId: HUBSPOT.FORM_GUID,
+        target: "#" + HUBSPOT_FORM_TARGET,
+        css: "",
+        onFormReady: function ($form) {
+          markEmbedReady(null);
+          pushSelection(null);
+          setHubSpotHiddenInput($form, "yard_preview_selection", yardSelectionRef.current);
+          setHubSpotHiddenInput($form, "lead_source", LEAD_SOURCE);
+        },
+        onFormSubmit: function ($form) {
+          setHubSpotHiddenInput($form, "yard_preview_selection", yardSelectionRef.current);
+        },
+        onBeforeFormSubmit: function ($form) {
+          setHubSpotHiddenInput($form, "yard_preview_selection", yardSelectionRef.current);
+        },
+        onFormSubmitted: function ($form, data) {
+          const values = data && data.submissionValues;
+          unlockLead(values && values.firstname);
+        },
+      });
+    }).catch(() => {
+      if (!cancelled) setHsMode("fallback");
+    });
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+      if (observer) observer.disconnect();
+      window.removeEventListener("hs-form-event:on-ready", onReady);
+      window.removeEventListener("hs-form-event:on-submission:success", onSuccess);
+      window.removeEventListener("message", onMessage);
+      hsApiRef.current = null;
+      const container = document.getElementById(HUBSPOT_FORM_TARGET);
+      if (container) container.innerHTML = "";
+    };
+  }, [generatedImage, leadSubmitted]);
 
   function selectCategory(cat) {
     setCategory(cat);
@@ -789,35 +1178,95 @@ function PoolVisualizer() {
     return { left: rect.left + offsetX, top: rect.top + offsetY, width, height };
   }
 
+  const leadCountyInfo = LEAD_COUNTIES[leadState] || null;
+  const leadEmailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(leadEmail.trim());
+  const leadPhoneOk = leadPhone.replace(/\D/g, "").length >= 10;
+  const leadZipOk = /^\d{5}(-?\d{4})?$/.test(leadZip.trim());
+  const leadReady =
+    leadFirst.trim() && leadLast.trim() && leadEmailOk && leadPhoneOk && leadZipOk &&
+    leadState && (!leadCountyInfo || leadCounty) && leadTimeframe;
+
+  function yardPreviewSelection() {
+    const fmt = (n) => `${Math.round(n * 100) / 100} ft`;
+    const dims = selectedSize.length && selectedSize.width
+      ? `${fmt(selectedSize.length)} x ${fmt(selectedSize.width)}`
+      : selectedSize.label;
+    const shape = selectedSize.shape || product.shape || "";
+    if (category === "Pool") {
+      const extras = features.map((id) => FEATURES.find((f) => f.id === id).name);
+      const shapeBit = shape ? `${shape}, ` : "";
+      return `Pool: ${product.name}, ${product.installType}, ${product.material}, ${shapeBit}${dims}` +
+        `, ${deckingObj.name} decking` + (extras.length ? `, add-ons: ${extras.join(", ")}` : "");
+    }
+    if (category === "Swim Spa") return `Swim Spa: Hydropool ${product.name}, ${selectedSize.label}`;
+    const series = product.collection ? `${product.collection}, ` : "";
+    return `${category}: ${product.material}, ${series}${product.name}, ${selectedSize.label}`;
+  }
+
+  // HubSpot's phone field expects a country code, like the +1 on Tina's form.
+  function formatPhone(raw) {
+    const d = raw.replace(/\D/g, "");
+    if (d.length === 10) return `+1${d}`;
+    if (d.length === 11 && d[0] === "1") return `+${d}`;
+    return raw.trim();
+  }
+
+  function leadFields() {
+    const fields = {
+      firstname: leadFirst.trim(),
+      lastname: leadLast.trim(),
+      email: leadEmail.trim(),
+      phone: formatPhone(leadPhone),
+      zip: leadZip.trim(),
+      state_estimator: leadState,
+      product_of_interest: productOfInterestFor(category, product.installType),
+      timeframe_to_purchase: leadTimeframe,
+      opt_in_sms: leadSmsOptIn ? "true" : "false",
+      yard_preview_selection: yardPreviewSelection(),
+      lead_source: LEAD_SOURCE,
+    };
+    if (leadCountyInfo) fields[leadCountyInfo.field] = leadCounty;
+    return fields;
+  }
+
+  async function sendToNetlify(fields, hubspotError) {
+    const { firstname, lastname, email, phone, zip, state_estimator, product_of_interest,
+            timeframe_to_purchase, opt_in_sms, yard_preview_selection, lead_source } = fields;
+    const body = new URLSearchParams({
+      "form-name": "lead-capture",
+      firstname, lastname, email, phone, zip, state_estimator,
+      county: leadCountyInfo ? leadCounty : "",
+      product_of_interest, timeframe_to_purchase, opt_in_sms, yard_preview_selection, lead_source,
+      hubspot_error: hubspotError || "",
+      "bot-field": "",
+    }).toString();
+    const res = await fetch("/", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+    if (!res.ok) throw new Error(`Netlify form ${res.status}`);
+  }
+
+  // Used only when the HubSpot embed script never loads. The preview still
+  // unlocks if Netlify cannot store the lead, with an honest note on screen.
   async function submitLead() {
     setLeadSubmitError(null);
-    if (!leadName.trim() || !leadEmail.trim()) return;
+    if (!leadReady) {
+      setLeadSubmitError("Please fill in every field so we can unlock your preview.");
+      return;
+    }
     setLeadSubmitting(true);
+    const fields = leadFields();
+    let delivered = false;
     try {
-      const body = new URLSearchParams({
-        "form-name": "lead-capture",
-        name: leadName.trim(),
-        email: leadEmail.trim(),
-        phone: leadPhone.trim(),
-        pool: `${product.name} (${selectedSize.label})`,
-        "bot-field": "",
-      }).toString();
-      const res = await fetch("/", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body,
-      });
-      if (!res.ok) {
-        throw new Error(`Form submission failed (${res.status})`);
-      }
-      setLeadSubmitted(true);
+      await sendToNetlify(fields, "HubSpot embed did not load");
+      delivered = true;
     } catch (err) {
       console.error("Lead form submission error:", err);
-      // Do not hold the customer's preview hostage to a backend problem. Unlock
-      // it, but be honest on screen that their info was NOT sent.
-      setLeadDeliveryFailed(true);
-      setLeadSubmitted(true);
     }
+    if (!delivered) setLeadDeliveryFailed(true);
+    setLeadSubmitted(true);
     setLeadSubmitting(false);
   }
 
@@ -1050,10 +1499,12 @@ function smoothClosedPathData(points) {
       const scaleHint = scale && photoDims
         ? (() => {
             const photoWidthFeet = photoDims.width / scale.pixelsPerFootNatural;
-            const itemWidthFeet = selectedSize.width;
+            // Swim spas only have a known length, so fall back to it when there's no width.
+            const itemWidthFeet = selectedSize.width || selectedSize.length;
+            const dimensionName = selectedSize.width ? "width" : "length";
             const widthPct = itemWidthFeet ? Math.round((itemWidthFeet / photoWidthFeet) * 100) : null;
             return widthPct
-              ? `Scale reference: based on a measurement the customer marked in this photo, the full photo width spans approximately ${Math.round(photoWidthFeet)} ft in real life. Size the item so its ${itemWidthFeet} ft width occupies roughly ${widthPct}% of the photo's horizontal frame, scaled and positioned realistically, matching the photo's actual perspective and vanishing point rather than looking flat or pasted on.`
+              ? `Scale reference: based on a measurement the customer marked in this photo, the full photo width spans approximately ${Math.round(photoWidthFeet)} ft in real life. Size the item so its ${itemWidthFeet} ft ${dimensionName} occupies roughly ${widthPct}% of the photo's horizontal frame, scaled and positioned realistically, matching the photo's actual perspective and vanishing point rather than looking flat or pasted on.`
               : "";
           })()
         : "";
@@ -1112,20 +1563,30 @@ ${equipmentInstruction}
 Match the existing lighting, camera angle, ground level, and perspective of the original photo exactly. Keep the house, landscaping, fences, and everything else in the photo unchanged. Photorealistic result, not a rendering or illustration.
 ${isNonRectangular ? `Final check before finishing: does the pool have a visible ${shapeKey} bend/curve, or did it end up as a plain rectangle? If it's a rectangle, that is incorrect, redraw the ${shapeKey} shape.` : ""}`;
       } else {
-        // Hot Tub, Sauna, Swim Spa: simpler "place this object in the space"
+        // Hot Tub and Swim Spa: a simpler "place this product in the yard"
         // prompt. No decking, no install-type wall logic, no pool amenities.
-        const settingNote =
-          category === "Sauna"
-            ? "This is an indoor product. Place it naturally within the room shown in the photo (matching the floor, walls, and lighting), not outdoors."
-            : "This is typically placed outdoors on a patio, deck, or a level pad near the house.";
+        const brandLine =
+          category === "Hot Tub"
+            ? `${product.material}${product.collection && product.collection !== product.material ? `, ${product.collection}` : ""}`
+            : `Hydropool ${product.material} Collection`;
+        const sizeLine = selectedSize.length && selectedSize.width
+          ? `Footprint approximately ${selectedSize.length} ft by ${selectedSize.width} ft${selectedSize.height ? `, with the cabinet about ${selectedSize.height} inches tall` : ""}.`
+          : selectedSize.length
+          ? `About ${selectedSize.length} ft long. Make it a long rectangle, roughly 7 to 8 ft wide, clearly longer than a hot tub.`
+          : "Sized sensibly to fit the visible space.";
+        const productLook =
+          category === "Hot Tub"
+            ? "a self-contained acrylic hot tub with a squared or rounded-corner cabinet, molded seats and jets inside, sitting above ground on a level concrete pad, paver patio, or deck. Show it with the cover off and the water visible. It is not a built-in or in-ground spa."
+            : "a self-contained above-ground swim spa: a long rectangular acrylic shell in a cabinet, with a swim lane and current jets at one end and a few seats or loungers at the other, sitting on a level concrete pad near the house. Show it with the cover off and the water visible. It is not an in-ground pool.";
 
-        prompt = `Edit this photo to realistically add a ${category.toLowerCase()}.
-Product: ${product.name} (${product.material} collection/brand), size: ${selectedSize.label}.
-${selectedSize.length ? `Dimensions approximately ${selectedSize.length} ft by ${selectedSize.width ? selectedSize.width + " ft" : "an appropriate width"}.` : "Sized sensibly to fit the visible space."}
+        prompt = `Edit this backyard photo to realistically add a ${category.toLowerCase()}.
+Product: ${product.name} (${brandLine}), size: ${selectedSize.label}.
+It should look like ${productLook}
+${sizeLine}
 ${scaleHint}
-${settingNote}
 Product details: ${product.description}
-Match the existing lighting, camera angle, and perspective of the original photo exactly. Keep everything else in the photo unchanged. Photorealistic result, not a rendering or illustration.`;
+Place it in a believable spot for this yard, such as on a patio or a level pad close to the house, and keep the yard's slope and ground level realistic around it.
+Match the existing lighting, camera angle, and perspective of the original photo exactly. Keep the house, landscaping, fences, and everything else in the photo unchanged. Photorealistic result, not a rendering or illustration.`;
       }
 
       let res;
@@ -1196,18 +1657,32 @@ Match the existing lighting, camera angle, and perspective of the original photo
     }),
   ];
 
+  const yardSelection = yardPreviewSelection();
+  yardSelectionRef.current = yardSelection;
+
+  useEffect(() => {
+    if (hsMode !== "embed") return undefined;
+    const form = hsApiRef.current || currentHubSpotForm();
+    if (form) hsApiRef.current = form;
+    let cancelled = false;
+    writeHubSpotField(form, "yard_preview_selection", yardSelection).then(() => {
+      if (!cancelled) setHubSpotHiddenInput(null, "yard_preview_selection", yardSelection);
+    });
+    return () => { cancelled = true; };
+  }, [yardSelection, hsMode]);
+
   return (
     <div style={{ background: "var(--deep)", minHeight: "100vh", fontFamily: "var(--font-body)" }} className="w-full">
       <div className="max-w-5xl mx-auto px-5 py-10">
         <div className="mb-8">
-          <img src={LOGO_DATA_URI} alt="Aloha Pools and Spas" style={{ height: 44, marginBottom: 16 }} />
-          <h1 style={{ fontFamily: "var(--font-display)", color: "var(--foam)" }} className="text-3xl md:text-4xl font-semibold mb-2">
+          <img src={LOGO_DATA_URI} alt="Aloha Pools and Spas" style={{ height: 56, marginBottom: 18 }} />
+          <h1 className="pv-title text-3xl md:text-4xl mb-3 pb-3" style={{ borderBottom: "1px solid #D5DEE8" }}>
             See it in your yard.
           </h1>
-          <p style={{ color: "rgba(251,250,247,0.65)" }} className="text-sm md:text-base max-w-2xl mb-1">
+          <p style={{ color: "rgba(30,51,80,0.85)" }} className="text-sm md:text-base max-w-2xl mb-1">
             Upload a photo, pick what you're adding, and preview it in your own space.
           </p>
-          <p style={{ color: "rgba(251,250,247,0.4)" }} className="text-xs max-w-2xl">
+          <p style={{ color: "rgba(30,51,80,0.6)" }} className="text-xs max-w-2xl">
             This is an AI-generated concept, not a final design, results can vary. A clear, well-lit photo with plenty of open space to work with gives the best results.
           </p>
         </div>
@@ -1216,7 +1691,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
           <div className="pv-waterline-track">
             <div className="pv-waterline-fill" style={{ width: `${waterFillPct}%` }} />
           </div>
-          <div className="flex justify-between mt-2 text-xs" style={{ color: "rgba(251,250,247,0.55)" }}>
+          <div className="flex justify-between mt-2 text-xs" style={{ color: "rgba(30,51,80,0.75)" }}>
             <span style={{ color: step >= 0 ? "var(--aqua-light)" : undefined, fontWeight: step === 0 ? 600 : 400 }}>1. Your yard</span>
             <span style={{ color: step >= 1 ? "var(--aqua-light)" : undefined, fontWeight: step === 1 ? 600 : 400 }}>2. Your pool</span>
             <span style={{ color: step >= 2 ? "var(--aqua-light)" : undefined, fontWeight: step === 2 ? 600 : 400 }}>3. Preview &amp; estimate</span>
@@ -1226,7 +1701,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
         {step === 0 && (
           <div className="pv-fade-in">
             {uploadError && (
-              <div className="rounded-lg p-3 mb-3 text-xs" style={{ background: "rgba(220,80,80,0.12)", color: "#ffb4b4", border: "1px solid rgba(220,80,80,0.3)" }}>
+              <div className="rounded-lg p-3 mb-3 text-xs" style={{ background: "rgba(220,80,80,0.12)", color: "#B42318", border: "1px solid rgba(220,80,80,0.3)" }}>
                 {uploadError}
               </div>
             )}
@@ -1240,7 +1715,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                   <Upload size={28} color="var(--aqua-light)" />
                 </div>
                 <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Upload a photo of your backyard</p>
-                <p style={{ color: "rgba(251,250,247,0.5)" }} className="text-sm">JPG or PNG, taken from where you'd view the pool</p>
+                <p style={{ color: "rgba(30,51,80,0.7)" }} className="text-sm">JPG or PNG, taken from where you'd view the pool</p>
               </div>
             )}
 
@@ -1288,26 +1763,26 @@ Match the existing lighting, camera angle, and perspective of the original photo
                   )}
                 </div>
 
-                <div className="rounded-xl p-3 mt-3" style={{ background: "rgba(111,168,208,0.08)", border: "1px solid rgba(111,168,208,0.2)" }}>
+                <div className="rounded-xl p-3 mt-3" style={{ background: "rgba(49,97,149,0.08)", border: "1px solid rgba(49,97,149,0.2)" }}>
                   {!scale && refPoints.length < 2 && (
-                    <p className="text-xs" style={{ color: "rgba(251,250,247,0.65)" }}>
+                    <p className="text-xs" style={{ color: "rgba(30,51,80,0.85)" }}>
                       Optional, but recommended: click two points in your photo that mark a known distance, like the two ends of a fence panel or a patio edge. This helps size the pool accurately in your preview. ({refPoints.length}/2 points marked)
                     </p>
                   )}
                   {!scale && refPoints.length === 2 && (
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-xs" style={{ color: "rgba(251,250,247,0.65)" }}>How far apart are those two points in real life?</p>
+                        <p className="text-xs" style={{ color: "rgba(30,51,80,0.85)" }}>How far apart are those two points in real life?</p>
                         <input
                           type="number" value={refFeetInput} onChange={(e) => setRefFeetInput(e.target.value)}
                           placeholder="feet" className="rounded-lg px-2 py-1 text-sm w-20"
-                          style={{ background: "rgba(255,255,255,0.06)", color: "var(--foam)", border: "1px solid rgba(111,168,208,0.2)" }}
+                          style={{ background: "var(--field)", color: "var(--foam)", border: "1px solid rgba(49,97,149,0.2)" }}
                         />
                         <button onClick={setReferenceScale} className="pv-btn-primary rounded-full px-3 py-1 text-xs font-medium">Set scale</button>
-                        <button onClick={clearReferenceScale} className="text-xs" style={{ color: "rgba(251,250,247,0.4)" }}>Clear</button>
+                        <button onClick={clearReferenceScale} className="text-xs" style={{ color: "rgba(30,51,80,0.6)" }}>Clear</button>
                       </div>
                       {refError && (
-                        <p className="text-xs mt-2" style={{ color: "#ffb4b4" }}>{refError}</p>
+                        <p className="text-xs mt-2" style={{ color: "#B42318" }}>{refError}</p>
                       )}
                     </div>
                   )}
@@ -1316,7 +1791,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                       <p className="text-xs flex items-center gap-1" style={{ color: "var(--aqua-light)" }}>
                         <Check size={12} /> Scale set from your reference measurement
                       </p>
-                      <button onClick={clearReferenceScale} className="text-xs" style={{ color: "rgba(251,250,247,0.4)" }}>Reset</button>
+                      <button onClick={clearReferenceScale} className="text-xs" style={{ color: "rgba(30,51,80,0.6)" }}>Reset</button>
                     </div>
                   )}
                 </div>
@@ -1338,20 +1813,20 @@ Match the existing lighting, camera angle, and perspective of the original photo
           <div className="pv-fade-in grid md:grid-cols-2 gap-6">
             <div>
               {photo && <img src={photo} alt="Your backyard" className="rounded-xl w-full object-cover mb-4" style={{ maxHeight: 180 }} />}
-              <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>What are you adding?</p>
+              <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>What are you adding?</p>
               <div className="flex gap-2 mb-4 flex-wrap">
                 {CATEGORIES.map((c) => (
                   <button key={c} onClick={() => selectCategory(c)} className={`pv-tab rounded-full px-3 py-1.5 text-xs font-semibold ${category === c ? "active" : ""}`}
-                    style={category === c ? {} : { background: "rgba(233,131,46,0.1)", color: "var(--gold)" }}>
+                    style={category === c ? {} : { background: "rgba(228,125,57,0.1)", color: "var(--gold)" }}>
                     {c}
                   </button>
                 ))}
               </div>
-              <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Choose a {category === "Pool" ? "pool" : category.toLowerCase()}</p>
+              <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>Choose a {category === "Pool" ? "pool" : category.toLowerCase()}</p>
               <div className="flex gap-2 mb-3 flex-wrap">
                 {materialsForCategory(category).map((m) => (
                   <button key={m} onClick={() => { setMaterial(m); setInstallType("All"); setCollection("All"); }} className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${material === m ? "active" : ""}`}
-                    style={material === m ? {} : { background: "rgba(111,168,208,0.1)", color: "var(--aqua-light)" }}>
+                    style={material === m ? {} : { background: "rgba(49,97,149,0.1)", color: "var(--aqua-light)" }}>
                     {m}
                   </button>
                 ))}
@@ -1360,7 +1835,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                 <div className="flex gap-2 mb-3 flex-wrap">
                   {["All", ...Array.from(new Set(PRODUCTS.filter((p) => p.category === "Hot Tub" && p.material === material).map((p) => p.collection)))].map((c) => (
                     <button key={c} onClick={() => setCollection(c)} className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${collection === c ? "active" : ""}`}
-                      style={collection === c ? {} : { background: "rgba(233,131,46,0.08)", color: "var(--gold)" }}>
+                      style={collection === c ? {} : { background: "rgba(228,125,57,0.08)", color: "var(--gold)" }}>
                       {c}
                     </button>
                   ))}
@@ -1370,7 +1845,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                 <div className="flex gap-2 mb-3 flex-wrap">
                   {["All", ...INSTALL_TYPES].map((t) => (
                     <button key={t} onClick={() => setInstallType(t)} className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${installType === t ? "active" : ""}`}
-                      style={installType === t ? {} : { background: "rgba(233,131,46,0.08)", color: "var(--gold)" }}>
+                      style={installType === t ? {} : { background: "rgba(228,125,57,0.08)", color: "var(--gold)" }}>
                       {t}
                     </button>
                   ))}
@@ -1382,7 +1857,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                   return (
                   <div key={p.id} onClick={() => selectProduct(p.id)}
                     className={`pv-card pv-select-ring rounded-xl p-3 cursor-pointer border flex gap-3 ${productId === p.id ? "active" : ""}`}
-                    style={{ borderColor: "rgba(111,168,208,0.15)" }}>
+                    style={{ borderColor: "rgba(49,97,149,0.15)" }}>
                     <div className="pv-product-img-placeholder rounded-lg shrink-0 flex items-center justify-center" style={{ width: 64, height: 64 }}>
                       {p.image ? <img src={p.image} alt={p.name} className="w-full h-full object-cover rounded-lg" /> : <Waves size={20} color="var(--aqua-light)" style={{ opacity: 0.5 }} />}
                     </div>
@@ -1391,7 +1866,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                         <p style={{ color: "var(--foam)" }} className="font-medium text-sm">{p.name}</p>
                         {productId === p.id && <Check size={16} color="var(--aqua-light)" />}
                       </div>
-                      <p style={{ color: "rgba(251,250,247,0.5)" }} className="text-xs mb-1">{p.description}</p>
+                      <p style={{ color: "rgba(30,51,80,0.7)" }} className="text-xs mb-1">{p.description}</p>
                       <div className="flex items-center gap-3 text-xs flex-wrap" style={{ color: "var(--aqua-light)" }}>
                         {SHOW_PRICING && <span className="pv-mono">from {formatMoney(minPrice)}</span>}
                         {p.sizes.length > 1 && <span>{p.sizes.length} sizes</span>}
@@ -1403,7 +1878,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
               </div>
               {hasMultipleShapes && (
                 <div className="mb-3">
-                  <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Shape</p>
+                  <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>Shape</p>
                   <div className="flex gap-2 flex-wrap">
                     {uniqueShapes.map((shape) => (
                       <button
@@ -1414,7 +1889,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                           if (firstOfShape >= 0) setSizeIndex(firstOfShape);
                         }}
                         className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${activeShape === shape ? "active" : ""}`}
-                        style={activeShape === shape ? {} : { background: "rgba(111,168,208,0.1)", color: "var(--aqua-light)" }}
+                        style={activeShape === shape ? {} : { background: "rgba(49,97,149,0.1)", color: "var(--aqua-light)" }}
                       >
                         {shape}
                       </button>
@@ -1424,7 +1899,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
               )}
               {sizeOptions.length > 1 && (
                 <div className="mb-5">
-                  <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>{hasMultipleShapes ? "Size" : "Choose a size"}</p>
+                  <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>{hasMultipleShapes ? "Size" : "Choose a size"}</p>
                   <div className="flex gap-2 flex-wrap">
                     {sizesForActiveShape.map((s) => {
                       const i = product.sizes.indexOf(s);
@@ -1432,7 +1907,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                       return (
                         <button key={s.label} onClick={() => selectSize(i)}
                           className={`pv-tab rounded-full px-3 py-1 text-xs font-medium ${sizeIndex === i ? "active" : ""}`}
-                          style={sizeIndex === i ? {} : { background: "rgba(111,168,208,0.1)", color: "var(--aqua-light)" }}>
+                          style={sizeIndex === i ? {} : { background: "rgba(49,97,149,0.1)", color: "var(--aqua-light)" }}>
                           {displayLabel}
                         </button>
                       );
@@ -1445,25 +1920,25 @@ Match the existing lighting, camera angle, and perspective of the original photo
             <div>
               {category === "Pool" && (
                 <>
-                  <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Decking</p>
+                  <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>Decking</p>
                   <div className="grid grid-cols-2 gap-2 mb-5">
                     {DECKING.map((d) => (
                       <div key={d.id} onClick={() => setDecking(d.id)} className={`pv-card pv-select-ring rounded-xl p-3 cursor-pointer border ${decking === d.id ? "active" : ""}`}
-                        style={{ borderColor: "rgba(111,168,208,0.15)" }}>
+                        style={{ borderColor: "rgba(49,97,149,0.15)" }}>
                         <p style={{ color: "var(--foam)" }} className="text-sm font-medium">{d.name}</p>
                         {SHOW_PRICING && <p style={{ color: "var(--aqua-light)" }} className="pv-mono text-xs">{d.price > 0 ? `+${formatMoney(d.price)}` : "Included"}</p>}
                       </div>
                     ))}
                   </div>
 
-                  <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Add-ons</p>
+                  <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>Add-ons</p>
                   <div className="grid grid-cols-2 gap-2 mb-6">
                     {FEATURES.map((f) => {
                       const IconC = f.icon;
                       const active = features.includes(f.id);
                       return (
                         <div key={f.id} onClick={() => toggleFeature(f.id)} className={`pv-card pv-select-ring rounded-xl p-3 cursor-pointer border flex items-start gap-2 ${active ? "active" : ""}`}
-                          style={{ borderColor: "rgba(111,168,208,0.15)" }}>
+                          style={{ borderColor: "rgba(49,97,149,0.15)" }}>
                           <IconC size={16} color="var(--aqua-light)" style={{ marginTop: 2 }} />
                           <div>
                             <p style={{ color: "var(--foam)" }} className="text-sm font-medium leading-tight">{f.name}</p>
@@ -1477,7 +1952,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
               )}
 
               <div className="flex justify-between items-center">
-                <button onClick={() => setStep(0)} className="text-sm flex items-center gap-1" style={{ color: "rgba(251,250,247,0.6)" }}>
+                <button onClick={() => setStep(0)} className="text-sm flex items-center gap-1" style={{ color: "rgba(30,51,80,0.8)" }}>
                   <RotateCcw size={14} /> Back
                 </button>
                 <button onClick={generatePreview} disabled={processing} className="pv-btn-primary rounded-full px-6 py-3 font-medium text-sm flex items-center gap-2">
@@ -1500,15 +1975,15 @@ Match the existing lighting, camera angle, and perspective of the original photo
         {step === 2 && !processing && (
           <div className="pv-fade-in grid md:grid-cols-5 gap-6">
             <div className="md:col-span-3">
-              <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Preview</p>
+              <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>Preview</p>
               <div className="pv-card rounded-2xl overflow-hidden relative">
                 {generatedImage && leadSubmitted ? (
                   <img src={generatedImage} alt="AI-generated pool concept" className="w-full object-cover" style={{ maxHeight: 360 }} />
                 ) : generatedImage && !leadSubmitted ? (
                   <>
                     <img src={generatedImage} alt="Your personalized preview" className="w-full object-cover" style={{ maxHeight: 360, filter: "blur(18px)", transform: "scale(1.05)" }} />
-                    <div className="absolute inset-0 flex items-center justify-center" style={{ background: "rgba(10,10,10,0.45)" }}>
-                      <p className="text-sm font-medium px-4 text-center" style={{ color: "var(--foam)" }}>Your preview is ready, enter your info to see it &rarr;</p>
+                    <div className="absolute inset-0 flex items-center justify-center" style={{ background: "rgba(30,51,80,0.5)" }}>
+                      <p className="text-sm font-semibold px-4 text-center" style={{ color: "#FFFFFF" }}>Your preview is ready, enter your info to see it &rarr;</p>
                     </div>
                   </>
                 ) : (
@@ -1522,18 +1997,18 @@ Match the existing lighting, camera angle, and perspective of the original photo
               </div>
               {generationError && (
                 <div className="rounded-lg p-3 mt-3" style={{ background: "rgba(220,80,80,0.12)", border: "1px solid rgba(220,80,80,0.3)" }}>
-                  <p className="text-xs" style={{ color: "#ffb4b4" }}>{generationError}</p>
+                  <p className="text-xs" style={{ color: "#B42318" }}>{generationError}</p>
                   <button
                     onClick={generatePreview}
                     disabled={processing}
                     className="rounded-full px-4 py-2 text-xs font-medium mt-2"
-                    style={{ background: "rgba(255,180,180,0.15)", color: "#ffb4b4", border: "1px solid rgba(220,80,80,0.4)", minHeight: 32 }}
+                    style={{ background: "rgba(220,80,80,0.08)", color: "#B42318", border: "1px solid rgba(220,80,80,0.4)", minHeight: 32 }}
                   >
                     {processing ? "Trying again..." : "Try again"}
                   </button>
                 </div>
               )}
-              <p style={{ color: "rgba(251,250,247,0.5)" }} className="text-xs mt-3 leading-relaxed">
+              <p style={{ color: "rgba(30,51,80,0.7)" }} className="text-xs mt-3 leading-relaxed">
                 {generatedImage && leadSubmitted
                   ? "AI-generated composite based on your photo and selections below."
                   : generatedImage
@@ -1547,26 +2022,71 @@ Match the existing lighting, camera angle, and perspective of the original photo
             <div className="md:col-span-2">
               {generatedImage && !leadSubmitted && (
                 <div className="pv-card rounded-xl p-4">
-                  <p className="text-sm font-medium mb-1" style={{ color: "var(--foam)" }}>See your result</p>
-                  <p className="text-xs mb-3" style={{ color: "rgba(251,250,247,0.5)" }}>Enter your info and we'll unlock your preview and have a design specialist follow up.</p>
-                  <div className="flex flex-col gap-2 mb-3">
-                    <input type="text" value={leadName} onChange={(e) => setLeadName(e.target.value)} placeholder="Full name"
-                      className="w-full rounded-lg px-3 py-2 text-sm" style={{ background: "rgba(255,255,255,0.06)", color: "var(--foam)", border: "1px solid rgba(111,168,208,0.2)" }} />
-                    <input type="email" value={leadEmail} onChange={(e) => setLeadEmail(e.target.value)} placeholder="Email"
-                      className="w-full rounded-lg px-3 py-2 text-sm" style={{ background: "rgba(255,255,255,0.06)", color: "var(--foam)", border: "1px solid rgba(111,168,208,0.2)" }} />
-                    <input type="tel" value={leadPhone} onChange={(e) => setLeadPhone(e.target.value)} placeholder="Phone (optional)"
-                      className="w-full rounded-lg px-3 py-2 text-sm" style={{ background: "rgba(255,255,255,0.06)", color: "var(--foam)", border: "1px solid rgba(111,168,208,0.2)" }} />
+                  <p className="pv-title text-lg mb-1">See your result</p>
+                  <p className="text-xs mb-3" style={{ color: "rgba(30,51,80,0.7)" }}>
+                    {hsMode === "fallback"
+                      ? "We couldn't reach the secure form. Enter your info here and we'll still unlock your preview."
+                      : "Enter your info and we'll unlock your preview and have a design specialist follow up."}
+                  </p>
+                  {hsMode !== "fallback" && (
+                    <>
+                      <div id={HUBSPOT_FORM_TARGET} data-yard-preview-selection={yardSelection} />
+                      {hsMode === "pending" && (
+                        <p className="text-xs mt-2" style={{ color: "rgba(30,51,80,0.7)" }}>Loading the form…</p>
+                      )}
+                    </>
+                  )}
+                  {hsMode === "fallback" && (
+                  <>
+                  <div className="flex flex-col gap-3 mb-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <label><span className="pv-field-label">First name<span className="req">*</span></span>
+                        <input type="text" autoComplete="given-name" value={leadFirst} onChange={(e) => setLeadFirst(e.target.value)} className="pv-field" /></label>
+                      <label><span className="pv-field-label">Last name<span className="req">*</span></span>
+                        <input type="text" autoComplete="family-name" value={leadLast} onChange={(e) => setLeadLast(e.target.value)} className="pv-field" /></label>
+                    </div>
+                    <label><span className="pv-field-label">Email<span className="req">*</span></span>
+                      <input type="email" autoComplete="email" value={leadEmail} onChange={(e) => setLeadEmail(e.target.value)} className="pv-field" /></label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label><span className="pv-field-label">Phone number<span className="req">*</span></span>
+                        <input type="tel" autoComplete="tel" value={leadPhone} onChange={(e) => setLeadPhone(e.target.value)} className="pv-field" /></label>
+                      <label><span className="pv-field-label">Postal code<span className="req">*</span></span>
+                        <input type="text" inputMode="numeric" autoComplete="postal-code" value={leadZip} onChange={(e) => setLeadZip(e.target.value)} className="pv-field" /></label>
+                    </div>
+                    <label><span className="pv-field-label">Which state do we get the privilege of serving?<span className="req">*</span></span>
+                      <select value={leadState} onChange={(e) => { setLeadState(e.target.value); setLeadCounty(""); }} className="pv-field">
+                        <option value="">Choose a state</option>
+                        {LEAD_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
+                      </select></label>
+                    {leadCountyInfo && (
+                      <label><span className="pv-field-label">{leadCountyInfo.label}<span className="req">*</span></span>
+                        <select value={leadCounty} onChange={(e) => setLeadCounty(e.target.value)} className="pv-field">
+                          <option value="">Choose a county</option>
+                          {leadCountyInfo.options.map((c) => <option key={c} value={c}>{c}</option>)}
+                        </select></label>
+                    )}
+                    <label><span className="pv-field-label">Timeframe to purchase<span className="req">*</span></span>
+                      <select value={leadTimeframe} onChange={(e) => setLeadTimeframe(e.target.value)} className="pv-field">
+                        <option value="">Choose one</option>
+                        {LEAD_TIMEFRAMES.map((t) => <option key={t} value={t}>{t}</option>)}
+                      </select></label>
+                    <label className="flex items-start gap-2 text-xs leading-relaxed" style={{ color: "rgba(30,51,80,0.8)" }}>
+                      <input type="checkbox" checked={leadSmsOptIn} onChange={(e) => setLeadSmsOptIn(e.target.checked)} style={{ marginTop: 3, accentColor: "var(--gold)" }} />
+                      <span>{SMS_CONSENT_TEXT}</span>
+                    </label>
                   </div>
                   {leadSubmitError && (
-                    <p className="text-xs mb-2" style={{ color: "#ffb4b4" }}>{leadSubmitError}</p>
+                    <p className="text-xs mb-2" style={{ color: "#B42318" }}>{leadSubmitError}</p>
                   )}
                   <button
-                    disabled={!leadName.trim() || !leadEmail.trim() || leadSubmitting}
+                    disabled={!leadReady || leadSubmitting}
                     onClick={submitLead}
                     className="pv-btn-primary rounded-full px-5 py-3 font-medium text-sm w-full text-center"
                   >
                     {leadSubmitting ? "Submitting..." : "See my preview"}
                   </button>
+                  </>
+                  )}
                 </div>
               )}
 
@@ -1574,7 +2094,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                 <>
                   {SHOW_PRICING && (
                     <>
-                      <p className="text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua-light)" }}>Estimate</p>
+                      <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>Estimate</p>
                       <div className="pv-card-light rounded-2xl p-5">
                         <div className="mb-4">
                           {lineItems.map((item, i) => (
@@ -1586,7 +2106,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                         </div>
                         <div className="pt-3" style={{ borderTop: "2px solid rgba(18,36,42,0.15)" }}>
                           <p className="text-xs mb-1" style={{ color: "rgba(18,36,42,0.6)" }}>Estimated project range</p>
-                          <p className="pv-mono text-2xl font-semibold" style={{ color: "var(--deep)" }}>
+                          <p className="pv-mono text-2xl font-semibold" style={{ color: "var(--aqua)" }}>
                             {formatMoney(lowEnd)} - {formatMoney(highEnd)}
                           </p>
                           <p className="text-xs mt-2" style={{ color: "rgba(18,36,42,0.55)" }}>
@@ -1597,8 +2117,8 @@ Match the existing lighting, camera angle, and perspective of the original photo
                     </>
                   )}
 
-                  <div className="rounded-xl p-3 mt-3" style={{ background: "rgba(233,131,46,0.08)", border: "1px solid rgba(233,131,46,0.25)" }}>
-                    <p className="text-xs leading-relaxed" style={{ color: "rgba(251,250,247,0.75)" }}>
+                  <div className="rounded-xl p-3 mt-3" style={{ background: "rgba(228,125,57,0.08)", border: "1px solid rgba(228,125,57,0.25)" }}>
+                    <p className="text-xs leading-relaxed" style={{ color: "rgba(30,51,80,0.95)" }}>
                       This visualization {SHOW_PRICING ? "and estimate are" : "is"} conceptual only, generated from the photo and options provided. Final design and pricing are subject to an on-site consultation with an Aloha Pools &amp; Spas design specialist.
                     </p>
                   </div>
@@ -1607,18 +2127,18 @@ Match the existing lighting, camera angle, and perspective of the original photo
                     {leadDeliveryFailed ? (
                       <>
                         <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Here's your preview!</p>
-                        <p style={{ color: "rgba(251,250,247,0.6)" }} className="text-sm">We had trouble saving your contact info. To talk with a design specialist, please call Aloha Pools at 731-885-2020.</p>
+                        <p style={{ color: "rgba(30,51,80,0.8)" }} className="text-sm">We had trouble saving your contact info. To talk with a design specialist, please call Aloha Pools at 731-885-2020.</p>
                       </>
                     ) : (
                       <>
-                        <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Thanks, {leadName.split(" ")[0] || "there"}!</p>
-                        <p style={{ color: "rgba(251,250,247,0.6)" }} className="text-sm">An Aloha Pools design specialist will follow up soon to schedule your on-site consultation.</p>
+                        <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Thanks, {leadFirst.trim() || "there"}!</p>
+                        <p style={{ color: "rgba(30,51,80,0.8)" }} className="text-sm">An Aloha Pools design specialist will follow up soon to schedule your on-site consultation.</p>
                       </>
                     )}
                   </div>
 
                   <div className="flex flex-col gap-2 mt-4">
-                    <button onClick={() => setStep(1)} className="rounded-full px-5 py-3 font-medium text-sm text-center" style={{ background: "transparent", color: "var(--aqua-light)", border: "1px solid rgba(111,168,208,0.3)" }}>
+                    <button onClick={() => setStep(1)} className="rounded-full px-5 py-3 font-medium text-sm text-center" style={{ background: "transparent", color: "var(--aqua-light)", border: "1px solid rgba(49,97,149,0.3)" }}>
                       Adjust design
                     </button>
                   </div>
@@ -1627,10 +2147,10 @@ Match the existing lighting, camera angle, and perspective of the original photo
 
               {!generatedImage && !leadSubmitted && (
                 <div className="flex flex-col gap-2">
-                  <p className="text-xs" style={{ color: "rgba(251,250,247,0.5)" }}>
+                  <p className="text-xs" style={{ color: "rgba(30,51,80,0.7)" }}>
                     {generationError ? "Adjust your design and try again." : "Preview not yet generated."}
                   </p>
-                  <button onClick={() => setStep(1)} className="rounded-full px-5 py-3 font-medium text-sm text-center" style={{ background: "transparent", color: "var(--aqua-light)", border: "1px solid rgba(111,168,208,0.3)" }}>
+                  <button onClick={() => setStep(1)} className="rounded-full px-5 py-3 font-medium text-sm text-center" style={{ background: "transparent", color: "var(--aqua-light)", border: "1px solid rgba(49,97,149,0.3)" }}>
                     Adjust design
                   </button>
                 </div>
