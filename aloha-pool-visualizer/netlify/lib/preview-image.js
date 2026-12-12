@@ -83,7 +83,9 @@ const DEPLOY_STORE_REGION = "us-east-2";
 function openStore(blobs, host, context) {
   if (useSiteStore(host, context)) return blobs.getStore(STORE_NAME);
   if (typeof blobs.getDeployStore === "function") {
-    return blobs.getDeployStore({ name: STORE_NAME, region: DEPLOY_STORE_REGION });
+    const options = { name: STORE_NAME, region: DEPLOY_STORE_REGION };
+    if (process.env.DEPLOY_ID) options.deployID = process.env.DEPLOY_ID;
+    return blobs.getDeployStore(options);
   }
   return blobs.getStore(`${STORE_NAME}-nonprod`);
 }
