@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Aloha Pools lead form</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  html, body { margin: 0; background: #1E3350; color: #F3F6FA; font-family: Montserrat, system-ui, sans-serif; }
+  #aloha-yard-hs-form { width: 100%; min-height: 80px; }
+  #aloha-yard-hs-form .hs-form-frame,
+  #aloha-yard-hs-form iframe { width: 100% !important; max-width: 100%; border: 0; display: block; }
+  #harness {
+    display: none;
+    margin: 8px 0 0;
+    background: transparent;
+    color: #F3F6FA;
+    border: 1px solid rgba(255,255,255,0.45);
+    border-radius: 999px;
+    padding: 8px 12px;
+    font: 600 12px Montserrat, system-ui, sans-serif;
+    cursor: pointer;
+  }
+  #harness.visible { display: inline-block; }
+</style>
+</head>
+<body>
+<div id="aloha-yard-hs-form"></div>
+<button id="harness" type="button">Simulate submit</button>
+<script>
+(function () {
+  var HUBSPOT = {
+    PORTAL_ID: "40117408",
+    FORM_GUID: "50091cd0-364a-45e2-9519-98835b56d989",
+    REGION: "na1"
+  };
+  var HUBSPOT_EMBED_SRC = "https://js.hsforms.net/forms/embed/v2.js";
+  var HUBSPOT_FORM_TARGET = "aloha-yard-hs-form";
+  var SUCCESS_MESSAGE = "Thanks. Your preview is unlocked.";
+  var FAILED_MESSAGE = "Thanks. A team member will follow up with your design.";
+  var params;
+  try { params = new URLSearchParams(window.location.search); }
+  catch (e) { params = new URLSearchParams(); }
+  var selection = params.get("selection") || "";
+  var leadSource = params.get("source") || "Visualizer";
+  var failedPath = params.get("failed") === "1";
+  var submitted = false;
+
+  function harnessAllowed() {
+    if (params.get("harness") !== "1") return false;
+    var host = window.location.hostname;
+    if (host === "alohapoolsusa.netlify.app") return false;
+    if (host === "alohapoolsusa.com" || host === "www.alohapoolsusa.com") return false;
+    return true;
+  }
+
+  function notify(payload) {
+    var message = { channel: "aloha-yard-lead" };
+    var key;
+    for (key in payload) {
+      if (Object.prototype.hasOwnProperty.call(payload, key)) message[key] = payload[key];
+    }
+    try { window.parent.postMessage(message, window.location.origin); } catch (e) {}
+  }
+
+  function reportHeight() {
+    var h = Math.ceil(Math.max(
+      document.body.scrollHeight,
+      document.documentElement.scrollHeight
+    ));
+    notify({ type: "resize", height: h });
+  }
+
+  function firstNameFrom(value) {
+    if (Array.isArray(value)) return value[0] || "";
+    return value || "";
+  }
+
+  function hubSpotFieldMatches(got, value) {
+    if (Array.isArray(got)) return got.filter(Boolean).join("") === value;
+    return got != null && String(got) === value;
+  }
+
+  function currentHubSpotForm() {
+    try {
+      var forms = window.HubSpotFormsV4 && window.HubSpotFormsV4.getForms && window.HubSpotFormsV4.getForms();
+      if (!forms || !forms.length) return null;
+      for (var i = 0; i < forms.length; i++) {
+        if (forms[i].getFormId && forms[i].getFormId() === HUBSPOT.FORM_GUID) return forms[i];
+      }
+      return forms[0];
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeHubSpotField(form, name, value) {
+    if (!form || typeof form.setFieldValue !== "function" || !value) return Promise.resolve(false);
+    var keys = ["0-1/" + name, name];
+    var i = 0;
+    function tryKey() {
+      if (i >= keys.length) return Promise.resolve(false);
+      var key = keys[i++];
+      var candidates = [value, [value]];
+      var c = 0;
+      function tryCandidate() {
+        if (c >= candidates.length) return tryKey();
+        var candidate = candidates[c++];
+        try { form.setFieldValue(key, candidate); } catch (e) { return tryCandidate(); }
+        return new Promise(function (resolve) { setTimeout(resolve, 120); }).then(function () {
+          return form.getFieldValue(key).then(function (got) {
+            if (hubSpotFieldMatches(got, value)) return true;
+            return tryCandidate();
+          }).catch(function () { return tryCandidate(); });
+        });
+      }
+      return tryCandidate();
+    }
+    return tryKey();
+  }
+
+  function setHubSpotHiddenInput(form, name, value) {
+    var fromJquery = form && form[0];
+    var root = (fromJquery && fromJquery.querySelector && fromJquery)
+      || (form && form.querySelector && form)
+      || document.getElementById(HUBSPOT_FORM_TARGET);
+    if (!root || !root.querySelector) return;
+    var input = root.querySelector('input[name="' + name + '"], input[name="0-1/' + name + '"]');
+    if (!input) return;
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    if (form && form.find) {
+      var el = form.find('input[name="' + name + '"], input[name="0-1/' + name + '"]');
+      if (el && el.length && el.val) {
+        el.val(value);
+        if (el.trigger) {
+          el.trigger("input");
+          el.trigger("change");
+        }
+      }
+    }
+  }
+
+  function fieldText(value, fallback) {
+    if (Array.isArray(value)) value = value.filter(Boolean).join("");
+    if (value == null || value === "") return fallback;
+    return String(value);
+  }
+
+  function v4Form(form) {
+    if (form && typeof form.setFieldValue === "function" && typeof form.getFieldValue === "function") return form;
+    return currentHubSpotForm();
+  }
+
+  function pushSelection(form) {
+    var api = v4Form(form);
+    return Promise.resolve()
+      .then(function () { return writeHubSpotField(api, "yard_preview_selection", selection); })
+      .then(function () { return writeHubSpotField(api, "lead_source", leadSource); })
+      .then(function () {
+        setHubSpotHiddenInput(form, "yard_preview_selection", selection);
+        setHubSpotHiddenInput(form, "lead_source", leadSource);
+        return readHidden(api);
+      });
+  }
+
+  function readHidden(api) {
+    var form = v4Form(api);
+    if (!form || !form.getFieldValue) {
+      return Promise.resolve({ selection: selection, leadSource: leadSource });
+    }
+    // HubSpot's field API mixes up replies if two reads are in flight together.
+    return form.getFieldValue("0-1/yard_preview_selection").catch(function () { return ""; }).then(function (sel) {
+      return form.getFieldValue("0-1/lead_source").catch(function () { return ""; }).then(function (src) {
+        return {
+          selection: fieldText(sel, selection),
+          leadSource: fieldText(src, leadSource)
+        };
+      });
+    });
+  }
+
+  function confirmFields(attempt) {
+    return pushSelection(null).then(function (fields) {
+      if ((fields.selection === selection && fields.leadSource === leadSource) || attempt >= 4) {
+        announceReady(fields);
+        return;
+      }
+      return new Promise(function (resolve) { setTimeout(resolve, 250); }).then(function () {
+        return confirmFields(attempt + 1);
+      });
+    }).catch(function () {
+      announceReady({ selection: selection, leadSource: leadSource });
+    });
+  }
+
+  function announceReady(fields) {
+    reportHeight();
+    notify({
+      type: "ready",
+      selection: fields.selection,
+      leadSource: fields.leadSource,
+      height: Math.ceil(document.documentElement.scrollHeight)
+    });
+  }
+
+  function announceSubmitted(firstName) {
+    if (submitted) return;
+    submitted = true;
+    notify({ type: "submitted", firstName: firstName || "" });
+  }
+
+  function loadScript() {
+    return new Promise(function (resolve, reject) {
+      if (window.hbspt && window.hbspt.forms && typeof window.hbspt.forms.create === "function") {
+        resolve();
+        return;
+      }
+      var script = document.createElement("script");
+      script.src = HUBSPOT_EMBED_SRC;
+      script.async = true;
+      script.charset = "utf-8";
+      script.onload = function () {
+        if (window.hbspt && window.hbspt.forms) resolve();
+        else reject(new Error("HubSpot embed loaded without hbspt.forms"));
+      };
+      script.onerror = function () { reject(new Error("HubSpot embed script failed")); };
+      document.head.appendChild(script);
+    });
+  }
+
+  window.addEventListener("hs-form-event:on-ready", function (event) {
+    var detail = event && event.detail;
+    if (detail && detail.formId && detail.formId !== HUBSPOT.FORM_GUID) return;
+    var form = null;
+    try {
+      if (window.HubSpotFormsV4 && window.HubSpotFormsV4.getFormFromEvent) {
+        form = window.HubSpotFormsV4.getFormFromEvent(event);
+      }
+    } catch (e) {}
+    confirmFields(0);
+  });
+
+  window.addEventListener("hs-form-event:on-submission:success", function (event) {
+    var detail = event && event.detail;
+    if (detail && detail.formId && detail.formId !== HUBSPOT.FORM_GUID) return;
+    var first = "";
+    var done = function () { announceSubmitted(first); };
+    try {
+      var form = window.HubSpotFormsV4.getFormFromEvent(event);
+      form.getFieldValue("0-1/firstname").then(function (value) {
+        first = firstNameFrom(value);
+        done();
+      }).catch(done);
+    } catch (e) { done(); }
+  });
+
+  window.addEventListener("message", function (event) {
+    var data = event.data;
+    if (!data || data.type !== "hsFormCallback") return;
+    if (data.id && data.id !== HUBSPOT.FORM_GUID) return;
+    if (data.eventName === "onFormSubmitted") {
+      var payload = data.data || {};
+      var values = payload.submissionValues || payload;
+      announceSubmitted(firstNameFrom(values.firstname));
+    }
+  });
+
+  if (window.ResizeObserver) {
+    var observer = new ResizeObserver(reportHeight);
+    observer.observe(document.body);
+  }
+
+  if (harnessAllowed()) {
+    var button = document.getElementById("harness");
+    button.className = "visible";
+    button.addEventListener("click", function () {
+      var topBlocked = false;
+      var parentBlocked = false;
+      try { window.top.location.href = "https://example.com/aloha-thank-you-test"; }
+      catch (e) { topBlocked = true; }
+      try {
+        if (window.parent !== window) window.parent.location.href = "https://example.com/aloha-thank-you-test";
+      } catch (e) { parentBlocked = true; }
+      notify({ type: "redirect-attempt", topBlocked: topBlocked, parentBlocked: parentBlocked });
+      announceSubmitted("Harness");
+      setTimeout(function () {
+        if (window.top !== window) window.location.href = "https://example.com/aloha-thank-you-test";
+      }, 300);
+    });
+  }
+
+  loadScript().then(function () {
+    window.hbspt.forms.create({
+      region: HUBSPOT.REGION,
+      portalId: HUBSPOT.PORTAL_ID,
+      formId: HUBSPOT.FORM_GUID,
+      target: "#" + HUBSPOT_FORM_TARGET,
+      css: "",
+      inlineMessage: failedPath ? FAILED_MESSAGE : SUCCESS_MESSAGE,
+      onFormReady: function ($form) {
+        pushSelection($form).then(function () { return confirmFields(0); }).catch(function () {
+          announceReady({ selection: selection, leadSource: leadSource });
+        });
+      },
+      onFormSubmit: function ($form) {
+        setHubSpotHiddenInput($form, "yard_preview_selection", selection);
+        setHubSpotHiddenInput($form, "lead_source", leadSource);
+      },
+      onBeforeFormSubmit: function ($form) {
+        setHubSpotHiddenInput($form, "yard_preview_selection", selection);
+        setHubSpotHiddenInput($form, "lead_source", leadSource);
+      },
+      onFormSubmitted: function ($form, data) {
+        var values = data && data.submissionValues;
+        announceSubmitted(values && values.firstname);
+      }
+    });
+  }).catch(function () {
+    notify({ type: "unavailable" });
+  });
+})();
+</script>
+</body>
+</html>

@@ -659,28 +659,16 @@ const SHOW_PRICING = false;
 const CATEGORIES = ["Pool", "Hot Tub", "Swim Spa"];
 
 /* ---------------------------------------------------------------------------
-   Lead form. The customer sees HubSpot's own embed of Tina's "Aloha Yard
-   Preview Lead Form" (portal 40117408, region na1), so reCAPTCHA stays on
-   the form and we never post to the Forms API. A successful submit stays on
-   this page: inlineMessage covers a legacy inline render, and the v4 frame
-   is sandboxed so it cannot navigate this window. Either path unlocks the
-   preview here. If the embed script does not load, the same fields go to
-   the Netlify form "lead-capture" instead.
+   Lead form. HubSpot's embed lives on lead-form.html, which this page loads
+   in an iframe sandboxed without top navigation. A thank-you redirect from
+   HubSpot then stays inside that frame. The frame tells this page when the
+   form is submitted, and this page unlocks the preview. If that frame does
+   not become ready, the same fields go to the Netlify form "lead-capture".
 --------------------------------------------------------------------------- */
-const HUBSPOT = {
-  PORTAL_ID: "40117408",                              // Aloha HubSpot account
-  FORM_GUID: "50091cd0-364a-45e2-9519-98835b56d989",  // Aloha Yard Preview Lead Form
-  REGION: "na1",
-};
-const HUBSPOT_EMBED_SRC = "https://js.hsforms.net/forms/embed/v2.js";
-const HUBSPOT_FORM_TARGET = "aloha-yard-hs-form";
-const HUBSPOT_EMBED_TIMEOUT_MS = 6000;
-const HUBSPOT_INLINE_MESSAGE = "Thanks. Your preview is unlocked.";
-const HUBSPOT_FAILED_INLINE_MESSAGE = "Thanks. A team member will follow up with your design.";
-// No allow-top-navigation: the frame must not send the visitor to the
-// form's thank-you page. Scripts, forms, and same-origin keep submit and
-// the parent-page reCAPTCHA handshake working. Popups keep the privacy link.
-const HUBSPOT_FRAME_SANDBOX = "allow-forms allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
+const LEAD_FORM_PAGE = "lead-form.html";
+const LEAD_FRAME_ID = "aloha-lead-frame";
+const LEAD_FRAME_SANDBOX = "allow-forms allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
+const LEAD_FRAME_TIMEOUT_MS = 8000;
 const LEAD_SOURCE = "Visualizer";
 const PREVIEW_FAILED_NOTE = " | PREVIEW FAILED, send design";
 const PREVIEW_BUSY_MESSAGE = "Our preview tool is busy right now, a team member will send your design shortly.";
@@ -693,15 +681,25 @@ function simulatePreviewFailureRequested() {
   }
 }
 
-function containHubSpotFrame(root) {
-  if (!root || !root.querySelectorAll) return;
-  const frames = root.querySelectorAll("iframe");
-  for (let i = 0; i < frames.length; i++) {
-    const frame = frames[i];
-    if (frame.getAttribute("data-aloha-contained") === "1") continue;
-    frame.setAttribute("sandbox", HUBSPOT_FRAME_SANDBOX);
-    frame.setAttribute("data-aloha-contained", "1");
+function leadHarnessRequested() {
+  try {
+    if (new URLSearchParams(window.location.search).get("leadHarness") !== "1") return false;
+    const host = window.location.hostname;
+    if (host === "alohapoolsusa.netlify.app") return false;
+    if (host === "alohapoolsusa.com" || host === "www.alohapoolsusa.com") return false;
+    return true;
+  } catch (e) {
+    return false;
   }
+}
+
+function leadFormUrl(selection, failed) {
+  const params = new URLSearchParams();
+  params.set("selection", selection || "");
+  params.set("source", LEAD_SOURCE);
+  if (failed) params.set("failed", "1");
+  if (leadHarnessRequested()) params.set("harness", "1");
+  return LEAD_FORM_PAGE + "?" + params.toString();
 }
 
 // Dropdown choices copied from the HubSpot form on alohapoolsusa.com
@@ -733,98 +731,6 @@ function productOfInterestFor(category, installType) {
   return "New Inground Pool";
 }
 const SMS_CONSENT_TEXT = "I agree to receive recurring automated text messages at the phone number provided. Msg & data rates may apply. Msg frequency varies. Reply HELP for help and STOP to cancel.";
-
-function loadHubSpotEmbedScript() {
-  return new Promise((resolve, reject) => {
-    if (window.hbspt && window.hbspt.forms && typeof window.hbspt.forms.create === "function") {
-      resolve();
-      return;
-    }
-    const existing = document.querySelector('script[src="' + HUBSPOT_EMBED_SRC + '"]');
-    const script = existing || document.createElement("script");
-    let settled = false;
-    function finish(err) {
-      if (settled) return;
-      settled = true;
-      if (err) reject(err);
-      else resolve();
-    }
-    script.addEventListener("load", () => {
-      if (window.hbspt && window.hbspt.forms) finish();
-      else finish(new Error("HubSpot embed loaded without hbspt.forms"));
-    });
-    script.addEventListener("error", () => finish(new Error("HubSpot embed script failed")));
-    if (!existing) {
-      script.src = HUBSPOT_EMBED_SRC;
-      script.async = true;
-      script.charset = "utf-8";
-      document.head.appendChild(script);
-    }
-  });
-}
-
-// Hidden fields on this form are contact properties. The embed renders them
-// inside a cross-origin frame, so the value is written with HubSpot's
-// setFieldValue (string, then a one-item array, which is how lead_source
-// comes back). An inline form, if HubSpot renders one, gets the input value
-// plus input and change events.
-function hubSpotFieldMatches(got, value) {
-  if (Array.isArray(got)) return got.filter(Boolean).join("") === value;
-  return got != null && String(got) === value;
-}
-
-function currentHubSpotForm() {
-  try {
-    const forms = window.HubSpotFormsV4 && window.HubSpotFormsV4.getForms && window.HubSpotFormsV4.getForms();
-    if (!forms || !forms.length) return null;
-    for (let i = 0; i < forms.length; i++) {
-      if (forms[i].getFormId && forms[i].getFormId() === HUBSPOT.FORM_GUID) return forms[i];
-    }
-    return forms[0];
-  } catch (e) {
-    return null;
-  }
-}
-
-async function writeHubSpotField(form, name, value) {
-  if (!form || typeof form.setFieldValue !== "function" || !value) return false;
-  const keys = ["0-1/" + name, name];
-  for (let i = 0; i < keys.length; i++) {
-    const key = keys[i];
-    const candidates = [value, [value]];
-    for (let c = 0; c < candidates.length; c++) {
-      try { form.setFieldValue(key, candidates[c]); } catch (e) { continue; }
-      await new Promise((resolve) => setTimeout(resolve, 120));
-      let got = null;
-      try { got = await form.getFieldValue(key); } catch (e) { continue; }
-      if (hubSpotFieldMatches(got, value)) return true;
-    }
-  }
-  return false;
-}
-
-function setHubSpotHiddenInput(form, name, value) {
-  const fromJquery = form && form[0];
-  const root = (fromJquery && fromJquery.querySelector && fromJquery)
-    || (form && form.querySelector && form)
-    || document.getElementById(HUBSPOT_FORM_TARGET);
-  if (!root || !root.querySelector) return;
-  const input = root.querySelector('input[name="' + name + '"], input[name="0-1/' + name + '"]');
-  if (!input) return;
-  input.value = value;
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-  input.dispatchEvent(new Event("change", { bubbles: true }));
-  if (form && form.find) {
-    const el = form.find('input[name="' + name + '"], input[name="0-1/' + name + '"]');
-    if (el && el.length && el.val) {
-      el.val(value);
-      if (el.trigger) {
-        el.trigger("input");
-        el.trigger("change");
-      }
-    }
-  }
-}
 
 function materialsForCategory(cat) {
   return ["All", ...Array.from(new Set(PRODUCTS.filter((p) => p.category === cat).map((p) => p.material)))];
@@ -866,8 +772,8 @@ function PoolVisualizer() {
   const [leadTimeframe, setLeadTimeframe] = useState("");
   const [leadSmsOptIn, setLeadSmsOptIn] = useState(false); // must stay unchecked by default
   const [hsMode, setHsMode] = useState("pending"); // pending | embed | fallback
-  const hsApiRef = useRef(null);
   const yardSelectionRef = useRef("");
+  const [leadFrameHeight, setLeadFrameHeight] = useState(480);
   const leadUnlockedRef = useRef(false);
   const [refPoints, setRefPoints] = useState([]);
   const [refFeetInput, setRefFeetInput] = useState("");
@@ -904,15 +810,12 @@ function PoolVisualizer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category, material, installType, collection]);
 
-  // Mount HubSpot's embed when the preview is ready to unlock, or when
-  // generation failed and we still need the lead. Listeners are registered
-  // before hbspt.forms.create so the na1 frame's ready event is not missed.
-  // v2 callbacks cover an inline form; the frame fires hs-form-event and
-  // hsFormCallback instead, and either path unlocks once.
+  // Listen for the sandboxed lead-form.html frame. A submit there posts
+  // back here; HubSpot's thank-you redirect stays inside that frame.
   useEffect(() => {
     if ((!generatedImage && !previewFailed) || leadSubmitted) return undefined;
     let cancelled = false;
-    let pushedSelection = false;
+    let embedReady = false;
     leadUnlockedRef.current = false;
     setHsMode("pending");
 
@@ -924,147 +827,45 @@ function PoolVisualizer() {
       setLeadSubmitted(true);
     }
 
-    function firstNameFrom(value) {
-      if (Array.isArray(value)) return value[0] || "";
-      return value || "";
-    }
-
-    async function pushSelection(form) {
-      const selection = yardSelectionRef.current;
-      if (form) hsApiRef.current = form;
-      const api = form || hsApiRef.current;
-      if (api) {
-        await writeHubSpotField(api, "yard_preview_selection", selection);
-        await writeHubSpotField(api, "lead_source", LEAD_SOURCE);
-      }
-      setHubSpotHiddenInput(form, "yard_preview_selection", selection);
-      setHubSpotHiddenInput(form, "lead_source", LEAD_SOURCE);
-    }
-
-    function onNavigateAway(event) {
-      if (!leadUnlockedRef.current || !event.cancelable || !event.destination) return;
-      let nextUrl;
-      try { nextUrl = new URL(event.destination.url); } catch (e) { return; }
-      if (nextUrl.origin !== window.location.origin) event.preventDefault();
-    }
-    if (window.navigation && window.navigation.addEventListener) {
-      window.navigation.addEventListener("navigate", onNavigateAway);
-    }
-
-    function markEmbedReady(form) {
-      if (cancelled) return;
-      containHubSpotFrame(document.getElementById(HUBSPOT_FORM_TARGET));
-      const api = form || hsApiRef.current || currentHubSpotForm();
-      if (api) hsApiRef.current = api;
-      setHsMode("embed");
-      clearTimeout(timeoutId);
-      if (api && !pushedSelection) {
-        pushedSelection = true;
-        pushSelection(api);
-      }
-    }
-
-    function onReady(event) {
-      const detail = event && event.detail;
-      if (detail && detail.formId && detail.formId !== HUBSPOT.FORM_GUID) return;
-      let form = null;
-      try {
-        if (window.HubSpotFormsV4 && window.HubSpotFormsV4.getFormFromEvent) {
-          form = window.HubSpotFormsV4.getFormFromEvent(event);
-        }
-      } catch (e) { /* frame not ready yet */ }
-      markEmbedReady(form);
-    }
-
-    async function onSuccess(event) {
-      const detail = event && event.detail;
-      if (detail && detail.formId && detail.formId !== HUBSPOT.FORM_GUID) return;
-      let first = "";
-      try {
-        const form = window.HubSpotFormsV4.getFormFromEvent(event);
-        first = firstNameFrom(await form.getFieldValue("0-1/firstname"));
-      } catch (e) { /* thank-you still unlocks */ }
-      unlockLead(first);
-    }
-
-    function onMessage(event) {
+    function onLeadMessage(event) {
+      if (event.origin !== window.location.origin) return;
+      const frame = document.getElementById(LEAD_FRAME_ID);
+      if (!frame || event.source !== frame.contentWindow) return;
       const data = event.data;
-      if (!data || data.type !== "hsFormCallback") return;
-      if (data.id && data.id !== HUBSPOT.FORM_GUID) return;
-      if (data.eventName === "onFormReady") markEmbedReady(null);
-      if (data.eventName === "onFormSubmitted") {
-        const payload = data.data || {};
-        const values = payload.submissionValues || payload;
-        unlockLead(firstNameFrom(values.firstname));
+      if (!data || data.channel !== "aloha-yard-lead") return;
+      if (data.type === "ready") {
+        embedReady = true;
+        if (data.selection) {
+          frame.setAttribute("data-selection", String(data.selection));
+          document.body.setAttribute("data-yard-selection", String(data.selection));
+        }
+        if (data.leadSource) {
+          frame.setAttribute("data-lead-source", String(data.leadSource));
+          document.body.setAttribute("data-lead-source", String(data.leadSource));
+        }
+        if (!cancelled) setHsMode("embed");
+        clearTimeout(timeoutId);
       }
+      if ((data.type === "ready" || data.type === "resize") && typeof data.height === "number" && data.height > 0) {
+        setLeadFrameHeight(Math.min(Math.max(Math.ceil(data.height), 240), 4000));
+      }
+      if (data.type === "redirect-attempt") {
+        document.body.setAttribute("data-top-blocked", data.topBlocked ? "1" : "0");
+        document.body.setAttribute("data-parent-blocked", data.parentBlocked ? "1" : "0");
+      }
+      if (data.type === "submitted") unlockLead(data.firstName);
+      if (data.type === "unavailable" && !cancelled) setHsMode("fallback");
     }
 
-    window.addEventListener("hs-form-event:on-ready", onReady);
-    window.addEventListener("hs-form-event:on-submission:success", onSuccess);
-    window.addEventListener("message", onMessage);
-
+    window.addEventListener("message", onLeadMessage);
     const timeoutId = setTimeout(() => {
-      if (cancelled || pushedSelection) return;
-      const root = document.getElementById(HUBSPOT_FORM_TARGET);
-      const appeared = root && root.querySelector("iframe, form");
-      if (appeared) markEmbedReady(hsApiRef.current);
-      else setHsMode("fallback");
-    }, HUBSPOT_EMBED_TIMEOUT_MS);
-
-    const root = document.getElementById(HUBSPOT_FORM_TARGET);
-    const observer = root && new MutationObserver(() => {
-      containHubSpotFrame(root);
-      if (root.querySelector("iframe, form")) markEmbedReady(hsApiRef.current);
-    });
-    if (observer && root) observer.observe(root, { childList: true, subtree: true });
-
-    loadHubSpotEmbedScript().then(() => {
-      if (cancelled || !window.hbspt || !window.hbspt.forms) {
-        if (!cancelled) setHsMode("fallback");
-        return;
-      }
-      if (!document.getElementById(HUBSPOT_FORM_TARGET)) return;
-      window.hbspt.forms.create({
-        region: HUBSPOT.REGION,
-        portalId: HUBSPOT.PORTAL_ID,
-        formId: HUBSPOT.FORM_GUID,
-        target: "#" + HUBSPOT_FORM_TARGET,
-        css: "",
-        inlineMessage: previewFailed ? HUBSPOT_FAILED_INLINE_MESSAGE : HUBSPOT_INLINE_MESSAGE,
-        onFormReady: function ($form) {
-          markEmbedReady(null);
-          pushSelection(null);
-          setHubSpotHiddenInput($form, "yard_preview_selection", yardSelectionRef.current);
-          setHubSpotHiddenInput($form, "lead_source", LEAD_SOURCE);
-        },
-        onFormSubmit: function ($form) {
-          setHubSpotHiddenInput($form, "yard_preview_selection", yardSelectionRef.current);
-        },
-        onBeforeFormSubmit: function ($form) {
-          setHubSpotHiddenInput($form, "yard_preview_selection", yardSelectionRef.current);
-        },
-        onFormSubmitted: function ($form, data) {
-          const values = data && data.submissionValues;
-          unlockLead(values && values.firstname);
-        },
-      });
-    }).catch(() => {
-      if (!cancelled) setHsMode("fallback");
-    });
+      if (!cancelled && !embedReady) setHsMode("fallback");
+    }, LEAD_FRAME_TIMEOUT_MS);
 
     return () => {
       cancelled = true;
       clearTimeout(timeoutId);
-      if (observer) observer.disconnect();
-      window.removeEventListener("hs-form-event:on-ready", onReady);
-      window.removeEventListener("hs-form-event:on-submission:success", onSuccess);
-      window.removeEventListener("message", onMessage);
-      if (window.navigation && window.navigation.removeEventListener) {
-        window.navigation.removeEventListener("navigate", onNavigateAway);
-      }
-      hsApiRef.current = null;
-      const container = document.getElementById(HUBSPOT_FORM_TARGET);
-      if (container) container.innerHTML = "";
+      window.removeEventListener("message", onLeadMessage);
     };
   }, [generatedImage, previewFailed, leadSubmitted]);
 
@@ -1718,17 +1519,6 @@ Match the existing lighting, camera angle, and perspective of the original photo
   const yardSelection = yardPreviewSelection() + (previewFailed ? PREVIEW_FAILED_NOTE : "");
   yardSelectionRef.current = yardSelection;
 
-  useEffect(() => {
-    if (hsMode !== "embed") return undefined;
-    const form = hsApiRef.current || currentHubSpotForm();
-    if (form) hsApiRef.current = form;
-    let cancelled = false;
-    writeHubSpotField(form, "yard_preview_selection", yardSelection).then(() => {
-      if (!cancelled) setHubSpotHiddenInput(null, "yard_preview_selection", yardSelection);
-    });
-    return () => { cancelled = true; };
-  }, [yardSelection, hsMode]);
-
   return (
     <div style={{ background: "var(--deep)", minHeight: "100vh", fontFamily: "var(--font-body)" }} className="w-full">
       <div className="max-w-5xl mx-auto px-5 py-10">
@@ -2094,7 +1884,13 @@ Match the existing lighting, camera angle, and perspective of the original photo
                   </p>
                   {hsMode !== "fallback" && (
                     <>
-                      <div id={HUBSPOT_FORM_TARGET} data-yard-preview-selection={yardSelection} />
+                      <iframe
+                        id={LEAD_FRAME_ID}
+                        title="Aloha Pools lead form"
+                        src={leadFormUrl(yardSelection, previewFailed && !generatedImage)}
+                        sandbox={LEAD_FRAME_SANDBOX}
+                        style={{ width: "100%", height: leadFrameHeight, border: 0, display: "block", background: "#1E3350", borderRadius: 12 }}
+                      />
                       {hsMode === "pending" && (
                         <p className="text-xs mt-2" style={{ color: "rgba(30,51,80,0.7)" }}>Loading the form…</p>
                       )}
