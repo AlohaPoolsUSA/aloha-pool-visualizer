@@ -69,6 +69,13 @@ function publicOrigin({ host, deployPrimeUrl, siteUrl }) {
   return originFromHost(host) || originFromAbsolute(deployPrimeUrl) || originFromAbsolute(siteUrl) || null;
 }
 
+function contextFromEvent(event) {
+  if (process.env.CONTEXT) return process.env.CONTEXT;
+  const headers = (event && event.headers) || {};
+  const key = Object.keys(headers).find((name) => name.toLowerCase() === "x-nf-deploy-context");
+  return key ? String(headers[key]).toLowerCase() : "";
+}
+
 function useSiteStore(host, context) {
   const name = context === undefined ? (process.env.CONTEXT || "") : context;
   if (name === "production") return true;
@@ -260,7 +267,7 @@ async function savePreviewFromGenerate(event, base64, mimeType, startedAt, deps)
       siteUrl: process.env.URL || "",
     });
     const blobs = deps || loadBlobs(event);
-    const store = openStore(blobs, host);
+    const store = openStore(blobs, host, contextFromEvent(event));
     const saved = await saveGeneratedPreview({
       base64,
       mimeType,
@@ -351,7 +358,7 @@ async function servePreview(event, store, now = Date.now()) {
     } catch (err) {}
     return notFound();
   }
-  const entry = await store.getWithMetadata(parsed.key, { type: "arrayBuffer", consistency: "strong" });
+  const entry = await store.getWithMetadata(parsed.key, { type: "arrayBuffer" });
   if (!entry || entry.data == null) return notFound();
   if (metadataExpired(entry.metadata, now)) {
     try {
@@ -400,6 +407,7 @@ module.exports = {
   ROBOTS_TAG,
   hostAllowed,
   requestHost,
+  contextFromEvent,
   publicOrigin,
   useSiteStore,
   openStore,
