@@ -4,7 +4,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 
-const preview = require("../netlify/functions/preview-image");
+const preview = require("../netlify/lib/preview-image");
 const client = require("../preview-url");
 
 const PNG = Buffer.from(
@@ -238,9 +238,9 @@ test("production uses the site store and previews use the deploy store", () => {
       calls.push(["site", name]);
       return { name };
     },
-    getDeployStore(name) {
-      calls.push(["deploy", name]);
-      return { name };
+    getDeployStore(options) {
+      calls.push(["deploy", options.name, options.region]);
+      return { name: options.name };
     },
   };
   preview.openStore(blobs, "evil.example", "production");
@@ -256,9 +256,9 @@ test("production uses the site store and previews use the deploy store", () => {
   preview.openStore(noDeploy, "localhost:8888", "dev");
   assert.deepEqual(calls, [
     ["site", preview.STORE_NAME],
-    ["deploy", preview.STORE_NAME],
+    ["deploy", preview.STORE_NAME, "us-east-2"],
     ["site", preview.STORE_NAME],
-    ["deploy", preview.STORE_NAME],
+    ["deploy", preview.STORE_NAME, "us-east-2"],
     ["fallback", `${preview.STORE_NAME}-nonprod`],
   ]);
 });

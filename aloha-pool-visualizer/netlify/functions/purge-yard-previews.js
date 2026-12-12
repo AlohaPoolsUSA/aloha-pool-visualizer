@@ -2,7 +2,7 @@
 // Scheduled from netlify.toml. Runs on published production deploys only,
 // against the site-wide store, not a deploy preview store.
 
-const { purgeExpired, loadBlobs, STORE_NAME } = require("./preview-image");
+const { purgeExpired, loadBlobs, STORE_NAME } = require("../lib/preview-image");
 
 exports.handler = async function (event) {
   try {

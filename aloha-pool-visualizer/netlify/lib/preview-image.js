@@ -76,9 +76,15 @@ function useSiteStore(host, context) {
   return String(host || "").split(":")[0].toLowerCase() === PRODUCTION_HOST;
 }
 
+// Deploy-scoped stores need an AWS region. Lambda connectLambda does not
+// pass one through, and the site's blob region is us-east-2.
+const DEPLOY_STORE_REGION = "us-east-2";
+
 function openStore(blobs, host, context) {
   if (useSiteStore(host, context)) return blobs.getStore(STORE_NAME);
-  if (typeof blobs.getDeployStore === "function") return blobs.getDeployStore(STORE_NAME);
+  if (typeof blobs.getDeployStore === "function") {
+    return blobs.getDeployStore({ name: STORE_NAME, region: DEPLOY_STORE_REGION });
+  }
   return blobs.getStore(`${STORE_NAME}-nonprod`);
 }
 

@@ -100,7 +100,7 @@ exports.handler = async function (event) {
     // submits without the image link.
     let previewUrl = null;
     try {
-      const preview = require("./preview-image");
+      const preview = require("../lib/preview-image");
       previewUrl = await preview.savePreviewFromGenerate(event, inline.data, mt, startedAt);
     } catch (err) {
       console.error("Yard preview image save failed:", err && err.message ? err.message : err);

@@ -1,7 +1,7 @@
 // Serves one saved yard preview. The link is the secret. There is no login.
 // Response headers are set here. netlify.toml headers do not apply to functions.
 
-const { servePreview, loadBlobs, openStore, requestHost, ROBOTS_TAG } = require("./preview-image");
+const { servePreview, loadBlobs, openStore, requestHost, ROBOTS_TAG } = require("../lib/preview-image");
 
 exports.handler = async function (event) {
   try {
