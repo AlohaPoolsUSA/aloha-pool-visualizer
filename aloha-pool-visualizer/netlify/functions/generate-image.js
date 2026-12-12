@@ -7,10 +7,32 @@
 // (read from an environment variable, never hardcoded) and forwards the
 // request to Gemini, then returns the result back to the frontend.
 
+function previewFailureSimulationAllowed() {
+  const context = process.env.CONTEXT || "";
+  return context === "deploy-preview" || context === "branch-deploy" || context === "dev";
+}
+
 exports.handler = async function (event) {
   // Only accept POST requests.
   if (event.httpMethod !== "POST") {
     return { statusCode: 405, body: JSON.stringify({ error: "Method not allowed" }) };
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(event.body);
+  } catch (e) {
+    return { statusCode: 400, body: JSON.stringify({ error: "Invalid request body" }) };
+  }
+
+  // Deploy previews, branch deploys, and local `netlify dev` can force a
+  // failure with { simulatePreviewFailure: true } so the page fallback can
+  // be checked without calling Gemini. Production ignores the flag.
+  if (payload && payload.simulatePreviewFailure === true && previewFailureSimulationAllowed()) {
+    return {
+      statusCode: 503,
+      body: JSON.stringify({ error: "Simulated preview failure" }),
+    };
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -19,13 +41,6 @@ exports.handler = async function (event) {
       statusCode: 500,
       body: JSON.stringify({ error: "Server is missing GEMINI_API_KEY. Set it in Netlify's environment variables." }),
     };
-  }
-
-  let payload;
-  try {
-    payload = JSON.parse(event.body);
-  } catch (e) {
-    return { statusCode: 400, body: JSON.stringify({ error: "Invalid request body" }) };
   }
 
   const { prompt, mimeType, base64Data } = payload;

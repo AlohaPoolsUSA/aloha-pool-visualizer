@@ -661,9 +661,11 @@ const CATEGORIES = ["Pool", "Hot Tub", "Swim Spa"];
 /* ---------------------------------------------------------------------------
    Lead form. The customer sees HubSpot's own embed of Tina's "Aloha Yard
    Preview Lead Form" (portal 40117408, region na1), so reCAPTCHA stays on
-   the form and we never post to the Forms API. Submitting that embed unlocks
-   the preview. If the embed script does not load, the same fields go to the
-   Netlify form "lead-capture" instead.
+   the form and we never post to the Forms API. A successful submit stays on
+   this page: inlineMessage covers a legacy inline render, and the v4 frame
+   is sandboxed so it cannot navigate this window. Either path unlocks the
+   preview here. If the embed script does not load, the same fields go to
+   the Netlify form "lead-capture" instead.
 --------------------------------------------------------------------------- */
 const HUBSPOT = {
   PORTAL_ID: "40117408",                              // Aloha HubSpot account
@@ -673,7 +675,34 @@ const HUBSPOT = {
 const HUBSPOT_EMBED_SRC = "https://js.hsforms.net/forms/embed/v2.js";
 const HUBSPOT_FORM_TARGET = "aloha-yard-hs-form";
 const HUBSPOT_EMBED_TIMEOUT_MS = 6000;
+const HUBSPOT_INLINE_MESSAGE = "Thanks. Your preview is unlocked.";
+const HUBSPOT_FAILED_INLINE_MESSAGE = "Thanks. A team member will follow up with your design.";
+// No allow-top-navigation: the frame must not send the visitor to the
+// form's thank-you page. Scripts, forms, and same-origin keep submit and
+// the parent-page reCAPTCHA handshake working. Popups keep the privacy link.
+const HUBSPOT_FRAME_SANDBOX = "allow-forms allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
 const LEAD_SOURCE = "Visualizer";
+const PREVIEW_FAILED_NOTE = " | PREVIEW FAILED, send design";
+const PREVIEW_BUSY_MESSAGE = "Our preview tool is busy right now, a team member will send your design shortly.";
+
+function simulatePreviewFailureRequested() {
+  try {
+    return new URLSearchParams(window.location.search).get("previewFail") === "1";
+  } catch (e) {
+    return false;
+  }
+}
+
+function containHubSpotFrame(root) {
+  if (!root || !root.querySelectorAll) return;
+  const frames = root.querySelectorAll("iframe");
+  for (let i = 0; i < frames.length; i++) {
+    const frame = frames[i];
+    if (frame.getAttribute("data-aloha-contained") === "1") continue;
+    frame.setAttribute("sandbox", HUBSPOT_FRAME_SANDBOX);
+    frame.setAttribute("data-aloha-contained", "1");
+  }
+}
 
 // Dropdown choices copied from the HubSpot form on alohapoolsusa.com
 // (Schedule Consultation page, read Dec 10, 2026). Indiana is left out for
@@ -820,7 +849,9 @@ function PoolVisualizer() {
   const [features, setFeatures] = useState([]);
   const [processing, setProcessing] = useState(false);
   const [generatedImage, setGeneratedImage] = useState(null);
-  const [generationError, setGenerationError] = useState(null);
+  const [previewFailed, setPreviewFailed] = useState(false); // generation failed; still collect the lead
+  const [previewRetryUsed, setPreviewRetryUsed] = useState(false); // one manual try, then stay on the fallback
+  const [previewRetrying, setPreviewRetrying] = useState(false);
   const [leadSubmitted, setLeadSubmitted] = useState(false);
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadSubmitError, setLeadSubmitError] = useState(null);
@@ -873,12 +904,13 @@ function PoolVisualizer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category, material, installType, collection]);
 
-  // Mount HubSpot's embed when the preview is ready to unlock. Listeners are
-  // registered before hbspt.forms.create so the na1 frame's ready event is
-  // not missed. v2 callbacks cover an inline form; the frame fires
-  // hs-form-event and hsFormCallback instead, and either path unlocks once.
+  // Mount HubSpot's embed when the preview is ready to unlock, or when
+  // generation failed and we still need the lead. Listeners are registered
+  // before hbspt.forms.create so the na1 frame's ready event is not missed.
+  // v2 callbacks cover an inline form; the frame fires hs-form-event and
+  // hsFormCallback instead, and either path unlocks once.
   useEffect(() => {
-    if (!generatedImage || leadSubmitted) return undefined;
+    if ((!generatedImage && !previewFailed) || leadSubmitted) return undefined;
     let cancelled = false;
     let pushedSelection = false;
     leadUnlockedRef.current = false;
@@ -909,8 +941,19 @@ function PoolVisualizer() {
       setHubSpotHiddenInput(form, "lead_source", LEAD_SOURCE);
     }
 
+    function onNavigateAway(event) {
+      if (!leadUnlockedRef.current || !event.cancelable || !event.destination) return;
+      let nextUrl;
+      try { nextUrl = new URL(event.destination.url); } catch (e) { return; }
+      if (nextUrl.origin !== window.location.origin) event.preventDefault();
+    }
+    if (window.navigation && window.navigation.addEventListener) {
+      window.navigation.addEventListener("navigate", onNavigateAway);
+    }
+
     function markEmbedReady(form) {
       if (cancelled) return;
+      containHubSpotFrame(document.getElementById(HUBSPOT_FORM_TARGET));
       const api = form || hsApiRef.current || currentHubSpotForm();
       if (api) hsApiRef.current = api;
       setHsMode("embed");
@@ -970,6 +1013,7 @@ function PoolVisualizer() {
 
     const root = document.getElementById(HUBSPOT_FORM_TARGET);
     const observer = root && new MutationObserver(() => {
+      containHubSpotFrame(root);
       if (root.querySelector("iframe, form")) markEmbedReady(hsApiRef.current);
     });
     if (observer && root) observer.observe(root, { childList: true, subtree: true });
@@ -986,6 +1030,7 @@ function PoolVisualizer() {
         formId: HUBSPOT.FORM_GUID,
         target: "#" + HUBSPOT_FORM_TARGET,
         css: "",
+        inlineMessage: previewFailed ? HUBSPOT_FAILED_INLINE_MESSAGE : HUBSPOT_INLINE_MESSAGE,
         onFormReady: function ($form) {
           markEmbedReady(null);
           pushSelection(null);
@@ -1014,11 +1059,14 @@ function PoolVisualizer() {
       window.removeEventListener("hs-form-event:on-ready", onReady);
       window.removeEventListener("hs-form-event:on-submission:success", onSuccess);
       window.removeEventListener("message", onMessage);
+      if (window.navigation && window.navigation.removeEventListener) {
+        window.navigation.removeEventListener("navigate", onNavigateAway);
+      }
       hsApiRef.current = null;
       const container = document.getElementById(HUBSPOT_FORM_TARGET);
       if (container) container.innerHTML = "";
     };
-  }, [generatedImage, leadSubmitted]);
+  }, [generatedImage, previewFailed, leadSubmitted]);
 
   function selectCategory(cat) {
     setCategory(cat);
@@ -1222,7 +1270,7 @@ function PoolVisualizer() {
       product_of_interest: productOfInterestFor(category, product.installType),
       timeframe_to_purchase: leadTimeframe,
       opt_in_sms: leadSmsOptIn ? "true" : "false",
-      yard_preview_selection: yardPreviewSelection(),
+      yard_preview_selection: yardPreviewSelection() + (previewFailed ? PREVIEW_FAILED_NOTE : ""),
       lead_source: LEAD_SOURCE,
     };
     if (leadCountyInfo) fields[leadCountyInfo.field] = leadCounty;
@@ -1485,9 +1533,15 @@ function smoothClosedPathData(points) {
     });
   }
 
-  async function generatePreview() {
-    setProcessing(true);
-    setGenerationError(null);
+  async function generatePreview(manualRetry) {
+    const isRetry = manualRetry === true;
+    // A manual retry stays on this step so the lead form is not unmounted.
+    // The first attempt still uses the full-page working state.
+    if (isRetry) setPreviewRetrying(true);
+    else {
+      setProcessing(true);
+      setPreviewRetryUsed(false);
+    }
     setGeneratedImage(null);
 
     try {
@@ -1589,42 +1643,46 @@ Place it in a believable spot for this yard, such as on a patio or a level pad c
 Match the existing lighting, camera angle, and perspective of the original photo exactly. Keep the house, landscaping, fences, and everything else in the photo unchanged. Photorealistic result, not a rendering or illustration.`;
       }
 
+      const requestBody = { prompt, mimeType, base64Data };
+      if (simulatePreviewFailureRequested()) requestBody.simulatePreviewFailure = true;
+
       let res;
       try {
         res = await fetch("/.netlify/functions/generate-image", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prompt, mimeType, base64Data }),
+          body: JSON.stringify(requestBody),
         });
       } catch (networkErr) {
         console.error("Network error calling generate-image:", networkErr);
-        throw new Error("We couldn't reach the server. Check your connection and try again.");
+        throw networkErr;
       }
 
-      let data;
+      let data = {};
       try {
         data = await res.json();
       } catch (parseErr) {
         console.error("Malformed response from generate-image:", parseErr, res.status);
-        throw new Error("Something went wrong on our end. Please try again in a moment.");
+        throw parseErr;
       }
 
-      if (!res.ok) {
-        console.error("Server error from generate-image:", res.status, data);
-        throw new Error("We couldn't generate a preview right now. Please try again in a moment.");
+      if (!res.ok || !data.image) {
+        console.error("generate-image did not return an image:", res.status, data);
+        throw new Error("preview-unavailable");
       }
 
-      if (data.image) {
-        setGeneratedImage(data.image);
-      } else {
-        console.error("generate-image responded without an image:", data);
-        throw new Error("We couldn't generate a preview from that photo. Try a different photo, or fewer features, and try again.");
-      }
+      setGeneratedImage(data.image);
+      setPreviewFailed(false);
+      setPreviewRetryUsed(false);
     } catch (err) {
-      setGenerationError((err && err.message) || "Something went wrong generating your preview. Please try again.");
+      console.error("Preview generation failed:", err);
+      setGeneratedImage(null);
+      setPreviewFailed(true);
+      if (isRetry) setPreviewRetryUsed(true);
     }
 
     setProcessing(false);
+    setPreviewRetrying(false);
     setStep(2);
   }
 
@@ -1657,7 +1715,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
     }),
   ];
 
-  const yardSelection = yardPreviewSelection();
+  const yardSelection = yardPreviewSelection() + (previewFailed ? PREVIEW_FAILED_NOTE : "");
   yardSelectionRef.current = yardSelection;
 
   useEffect(() => {
@@ -1977,7 +2035,24 @@ Match the existing lighting, camera angle, and perspective of the original photo
             <div className="md:col-span-3">
               <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>Preview</p>
               <div className="pv-card rounded-2xl overflow-hidden relative">
-                {generatedImage && leadSubmitted ? (
+                {previewFailed && !generatedImage ? (
+                  <div className="p-6">
+                    <p className="text-sm font-medium leading-relaxed" style={{ color: "var(--foam)" }}>
+                      {leadSubmitted ? "A team member will follow up with your design." : PREVIEW_BUSY_MESSAGE}
+                    </p>
+                    {!leadSubmitted && !previewRetryUsed && (
+                      <button
+                        type="button"
+                        onClick={() => generatePreview(true)}
+                        disabled={processing || previewRetrying}
+                        className="rounded-full px-4 py-2 text-xs font-medium mt-3"
+                        style={{ background: "transparent", color: "var(--aqua)", border: "1px solid rgba(49,97,149,0.35)", minHeight: 32 }}
+                      >
+                        {previewRetrying ? "Trying again..." : "Try again"}
+                      </button>
+                    )}
+                  </div>
+                ) : generatedImage && leadSubmitted ? (
                   <img src={generatedImage} alt="AI-generated pool concept" className="w-full object-cover" style={{ maxHeight: 360 }} />
                 ) : generatedImage && !leadSubmitted ? (
                   <>
@@ -1995,36 +2070,25 @@ Match the existing lighting, camera angle, and perspective of the original photo
                   </>
                 )}
               </div>
-              {generationError && (
-                <div className="rounded-lg p-3 mt-3" style={{ background: "rgba(220,80,80,0.12)", border: "1px solid rgba(220,80,80,0.3)" }}>
-                  <p className="text-xs" style={{ color: "#B42318" }}>{generationError}</p>
-                  <button
-                    onClick={generatePreview}
-                    disabled={processing}
-                    className="rounded-full px-4 py-2 text-xs font-medium mt-2"
-                    style={{ background: "rgba(220,80,80,0.08)", color: "#B42318", border: "1px solid rgba(220,80,80,0.4)", minHeight: 32 }}
-                  >
-                    {processing ? "Trying again..." : "Try again"}
-                  </button>
-                </div>
-              )}
+              {!previewFailed && (
               <p style={{ color: "rgba(30,51,80,0.7)" }} className="text-xs mt-3 leading-relaxed">
                 {generatedImage && leadSubmitted
                   ? "AI-generated composite based on your photo and selections below."
                   : generatedImage
                   ? "Enter your contact info to unlock your personalized preview."
-                  : generationError
-                  ? "You can adjust your design and try again, or go back and choose a different photo."
                   : `This is your uploaded photo standing in for the generated image. ${product.name} (${selectedSize.label}) with ${deckingObj.name.toLowerCase()} decking${features.length > 0 ? ` and ${features.map((id) => FEATURES.find((f) => f.id === id).name.toLowerCase()).join(", ")}` : ""} would be composited here.`}
               </p>
+              )}
             </div>
 
             <div className="md:col-span-2">
-              {generatedImage && !leadSubmitted && (
+              {(generatedImage || previewFailed) && !leadSubmitted && (
                 <div className="pv-card rounded-xl p-4">
-                  <p className="pv-title text-lg mb-1">See your result</p>
+                  <p className="pv-title text-lg mb-1">{previewFailed && !generatedImage ? "Get your design" : "See your result"}</p>
                   <p className="text-xs mb-3" style={{ color: "rgba(30,51,80,0.7)" }}>
-                    {hsMode === "fallback"
+                    {previewFailed && !generatedImage
+                      ? "Enter your info and a team member will follow up with your design."
+                      : hsMode === "fallback"
                       ? "We couldn't reach the secure form. Enter your info here and we'll still unlock your preview."
                       : "Enter your info and we'll unlock your preview and have a design specialist follow up."}
                   </p>
@@ -2083,7 +2147,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                     onClick={submitLead}
                     className="pv-btn-primary rounded-full px-5 py-3 font-medium text-sm w-full text-center"
                   >
-                    {leadSubmitting ? "Submitting..." : "See my preview"}
+                    {leadSubmitting ? "Submitting..." : (previewFailed && !generatedImage ? "Send my info" : "See my preview")}
                   </button>
                   </>
                   )}
@@ -2117,14 +2181,21 @@ Match the existing lighting, camera angle, and perspective of the original photo
                     </>
                   )}
 
+                  {!(previewFailed && !generatedImage) && (
                   <div className="rounded-xl p-3 mt-3" style={{ background: "rgba(228,125,57,0.08)", border: "1px solid rgba(228,125,57,0.25)" }}>
                     <p className="text-xs leading-relaxed" style={{ color: "rgba(30,51,80,0.95)" }}>
                       This visualization {SHOW_PRICING ? "and estimate are" : "is"} conceptual only, generated from the photo and options provided. Final design and pricing are subject to an on-site consultation with an Aloha Pools &amp; Spas design specialist.
                     </p>
                   </div>
+                  )}
 
                   <div className="pv-card rounded-xl p-5 mt-4 text-center">
-                    {leadDeliveryFailed ? (
+                    {previewFailed && !generatedImage ? (
+                      <>
+                        <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Thanks, {leadFirst.trim() || "there"}!</p>
+                        <p style={{ color: "rgba(30,51,80,0.8)" }} className="text-sm">A team member will follow up with your design.</p>
+                      </>
+                    ) : leadDeliveryFailed ? (
                       <>
                         <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Here's your preview!</p>
                         <p style={{ color: "rgba(30,51,80,0.8)" }} className="text-sm">We had trouble saving your contact info. To talk with a design specialist, please call Aloha Pools at 731-885-2020.</p>
@@ -2145,10 +2216,10 @@ Match the existing lighting, camera angle, and perspective of the original photo
                 </>
               )}
 
-              {!generatedImage && !leadSubmitted && (
+              {!generatedImage && !leadSubmitted && !previewFailed && (
                 <div className="flex flex-col gap-2">
                   <p className="text-xs" style={{ color: "rgba(30,51,80,0.7)" }}>
-                    {generationError ? "Adjust your design and try again." : "Preview not yet generated."}
+                    Preview not yet generated.
                   </p>
                   <button onClick={() => setStep(1)} className="rounded-full px-5 py-3 font-medium text-sm text-center" style={{ background: "transparent", color: "var(--aqua-light)", border: "1px solid rgba(49,97,149,0.3)" }}>
                     Adjust design
