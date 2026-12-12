@@ -4,9 +4,9 @@ AI-powered backyard pool visualizer and price estimator, built for Aloha Pools &
 
 ## What's in this project
 
-- `index.html` — the whole frontend app (photo upload, catalog, pricing, AI preview)
-- `netlify/functions/generate-image.js` — a backend function that calls the Gemini API. This is what keeps the API key secret from anyone visiting the site.
-- `netlify.toml` — tells Netlify how to build and run this project
+- `index.html`: the whole frontend app (photo upload, catalog, pricing, AI preview)
+- `netlify/functions/generate-image.js`: a backend function that calls the Gemini API. This is what keeps the API key secret from anyone visiting the site. It also stores the preview image for the lead form.
+- `netlify.toml`: tells Netlify how to build and run this project
 
 ## Editing the catalog
 
@@ -31,6 +31,17 @@ All pool models, sizes, prices, decking, and add-ons live in one clearly-labeled
 ## Embedding this into the main Aloha Pools WordPress site
 
 Once it's live on a Netlify URL, embed it into a WordPress page using an iframe or a "Custom HTML" block pointing at that URL. Visually it'll look like part of the main site, nobody sees the Netlify URL unless they look for it.
+
+## Yard preview images
+
+When a preview is generated, that image is saved and the lead form receives a public link in the hidden HubSpot field `yard_preview_image`. Sales can open the link and see the same image the homeowner saw.
+
+- A saved link looks like `https://alohapoolsusa.netlify.app/yard-preview/2028-06-13/` followed by a 43 character id.
+- The id is 32 random bytes. It is not based on the homeowner's name, email, phone, or photo.
+- Images are kept for 18 months (548 days), through the end of the expiry date in the link. Opening a link after that removes the image. A daily cleanup at 08:00 UTC (3:00 AM EST, 4:00 AM EDT) also deletes expired images. That job runs on the production deploy only.
+- If the save fails, runs out of time, or there is no image because generation failed, the lead form still submits and the image field is left off.
+- Only images from our own preview function are stored. The file must be a PNG, JPEG, or WebP, and it must be 4 MB or smaller.
+- Deploy previews and local dev store images in a deploy-scoped store, separate from production, so a preview cannot overwrite a live link.
 
 ## Known limitations (as of this build)
 

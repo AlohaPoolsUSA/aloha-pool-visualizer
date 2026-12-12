@@ -177,10 +177,12 @@
   <input type="text" name="timeframe_to_purchase" />
   <input type="text" name="opt_in_sms" />
   <input type="text" name="yard_preview_selection" />
+  <input type="text" name="yard_preview_image" />
   <input type="text" name="lead_source" />
   <input type="text" name="hubspot_error" />
   <input type="text" name="bot-field" />
 </form>
+<script src="preview-url.js"></script>
 <script type="text/babel" data-presets="react">
 const { useState, useRef, useEffect } = React;
 
@@ -699,13 +701,32 @@ function leadHarnessRequested() {
   }
 }
 
-function leadFormUrl(selection, failed) {
-  const params = new URLSearchParams();
-  params.set("selection", selection || "");
-  params.set("source", LEAD_SOURCE);
-  if (failed) params.set("failed", "1");
-  if (leadHarnessRequested()) params.set("harness", "1");
-  return LEAD_FORM_PAGE + "?" + params.toString();
+function acceptedPreviewUrl(value) {
+  try {
+    if (!value || !window.AlohaPreviewUrl) return "";
+    return window.AlohaPreviewUrl.accept(value, window.location) || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function leadFormUrl(selection, failed, imageUrl) {
+  if (!window.AlohaPreviewUrl) {
+    const params = new URLSearchParams();
+    params.set("selection", selection || "");
+    params.set("source", LEAD_SOURCE);
+    if (failed) params.set("failed", "1");
+    if (leadHarnessRequested()) params.set("harness", "1");
+    return LEAD_FORM_PAGE + "?" + params.toString();
+  }
+  const query = window.AlohaPreviewUrl.leadFormQuery({
+    selection: selection || "",
+    leadSource: LEAD_SOURCE,
+    failed: !!failed,
+    imageUrl: failed ? "" : (imageUrl || ""),
+    harness: leadHarnessRequested(),
+  });
+  return LEAD_FORM_PAGE + "?" + query;
 }
 
 // Dropdown choices copied from the HubSpot form on alohapoolsusa.com
@@ -761,6 +782,7 @@ function PoolVisualizer() {
   const [features, setFeatures] = useState([]);
   const [processing, setProcessing] = useState(false);
   const [generatedImage, setGeneratedImage] = useState(null);
+  const [previewImageUrl, setPreviewImageUrl] = useState("");
   const [previewFailed, setPreviewFailed] = useState(false); // generation failed; still collect the lead
   const [previewRetryUsed, setPreviewRetryUsed] = useState(false); // one manual try, then stay on the fallback
   const [previewRetrying, setPreviewRetrying] = useState(false);
@@ -833,6 +855,20 @@ function PoolVisualizer() {
       setLeadSubmitted(true);
     }
 
+    function rememberPreview(frame, data) {
+      const previewImage = data.previewImage ? String(data.previewImage) : "";
+      const inPayload = data.previewImageInPayload ? "1" : "0";
+      frame.setAttribute("data-preview-image", previewImage);
+      frame.setAttribute("data-preview-image-in-payload", inPayload);
+      document.body.setAttribute("data-preview-image", previewImage);
+      document.body.setAttribute("data-preview-image-in-payload", inPayload);
+      if (data.payload) {
+        const encoded = typeof data.payload === "string" ? data.payload : JSON.stringify(data.payload);
+        frame.setAttribute("data-hs-payload", encoded);
+        document.body.setAttribute("data-hs-payload", encoded);
+      }
+    }
+
     function onLeadMessage(event) {
       if (event.origin !== window.location.origin) return;
       const frame = document.getElementById(LEAD_FRAME_ID);
@@ -849,9 +885,11 @@ function PoolVisualizer() {
           frame.setAttribute("data-lead-source", String(data.leadSource));
           document.body.setAttribute("data-lead-source", String(data.leadSource));
         }
+        rememberPreview(frame, data);
         if (!cancelled) setHsMode("embed");
         clearTimeout(timeoutId);
       }
+      if (data.type === "payload") rememberPreview(frame, data);
       if ((data.type === "ready" || data.type === "resize") && typeof data.height === "number" && data.height > 0) {
         setLeadFrameHeight(Math.min(Math.max(Math.ceil(data.height), 240), 4000));
       }
@@ -1080,6 +1118,7 @@ function PoolVisualizer() {
       yard_preview_selection: yardPreviewSelection() + (previewFailed ? PREVIEW_FAILED_NOTE : ""),
       lead_source: LEAD_SOURCE,
     };
+    if (previewImageUrl) fields.yard_preview_image = previewImageUrl;
     if (leadCountyInfo) fields[leadCountyInfo.field] = leadCounty;
     return fields;
   }
@@ -1087,14 +1126,16 @@ function PoolVisualizer() {
   async function sendToNetlify(fields, hubspotError) {
     const { firstname, lastname, email, phone, zip, state_estimator, product_of_interest,
             timeframe_to_purchase, opt_in_sms, yard_preview_selection, lead_source } = fields;
-    const body = new URLSearchParams({
+    const bodyParams = new URLSearchParams({
       "form-name": "lead-capture",
       firstname, lastname, email, phone, zip, state_estimator,
       county: leadCountyInfo ? leadCounty : "",
       product_of_interest, timeframe_to_purchase, opt_in_sms, yard_preview_selection, lead_source,
       hubspot_error: hubspotError || "",
       "bot-field": "",
-    }).toString();
+    });
+    if (fields.yard_preview_image) bodyParams.set("yard_preview_image", fields.yard_preview_image);
+    const body = bodyParams.toString();
     const res = await fetch("/", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -1350,6 +1391,7 @@ function smoothClosedPathData(points) {
       setPreviewRetryUsed(false);
     }
     setGeneratedImage(null);
+    setPreviewImageUrl("");
 
     try {
       const sourcePhoto = photo;
@@ -1479,11 +1521,13 @@ Match the existing lighting, camera angle, and perspective of the original photo
       }
 
       setGeneratedImage(data.image);
+      setPreviewImageUrl(acceptedPreviewUrl(data && data.previewUrl));
       setPreviewFailed(false);
       setPreviewRetryUsed(false);
     } catch (err) {
       console.error("Preview generation failed:", err);
       setGeneratedImage(null);
+      setPreviewImageUrl("");
       setPreviewFailed(true);
       if (isRetry) setPreviewRetryUsed(true);
     }
@@ -1893,7 +1937,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                       <iframe
                         id={LEAD_FRAME_ID}
                         title="Aloha Pools lead form"
-                        src={leadFormUrl(yardSelection, previewFailed && !generatedImage)}
+                        src={leadFormUrl(yardSelection, previewFailed && !generatedImage, previewImageUrl)}
                         sandbox={LEAD_FRAME_SANDBOX}
                         style={{ width: "100%", height: leadFrameHeight, border: 0, display: "block", background: "#1E3350", borderRadius: 12 }}
                       />

@@ -28,6 +28,7 @@ function previewFailureSimulationAllowed(event) {
 }
 
 exports.handler = async function (event) {
+  const startedAt = Date.now();
   // Only accept POST requests.
   if (event.httpMethod !== "POST") {
     return { statusCode: 405, body: JSON.stringify({ error: "Method not allowed" }) };
@@ -94,9 +95,19 @@ exports.handler = async function (event) {
     }
 
     const mt = inline.mimeType || inline.mime_type || "image/png";
+    // Saving the preview must not fail the generation. A short timeout keeps
+    // this inside the function limit. A null previewUrl means the lead form
+    // submits without the image link.
+    let previewUrl = null;
+    try {
+      const preview = require("./preview-image");
+      previewUrl = await preview.savePreviewFromGenerate(event, inline.data, mt, startedAt);
+    } catch (err) {
+      console.error("Yard preview image save failed:", err && err.message ? err.message : err);
+    }
     return {
       statusCode: 200,
-      body: JSON.stringify({ image: `data:${mt};base64,${inline.data}` }),
+      body: JSON.stringify({ image: `data:${mt};base64,${inline.data}`, previewUrl }),
     };
   } catch (err) {
     return { statusCode: 500, body: JSON.stringify({ error: err.message || "Unexpected server error" }) };

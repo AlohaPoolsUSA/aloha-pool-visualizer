@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex" />
+<meta name="referrer" content="origin" />
 <title>Aloha Pools lead form</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,6 +31,7 @@
 <body>
 <div id="aloha-yard-hs-form"></div>
 <button id="harness" type="button">Simulate submit</button>
+<script src="preview-url.js"></script>
 <script>
 (function () {
   var HUBSPOT = {
@@ -47,7 +49,12 @@
   var selection = params.get("selection") || "";
   var leadSource = params.get("source") || "Visualizer";
   var failedPath = params.get("failed") === "1";
+  var imageUrl = "";
+  try {
+    if (window.AlohaPreviewUrl) imageUrl = window.AlohaPreviewUrl.accept(params.get("image") || "", window.location);
+  } catch (e) { imageUrl = ""; }
   var submitted = false;
+  var lockedFields = {};
 
   function harnessHostAllowed(host) {
     if (host === "localhost" || host === "127.0.0.1") return true;
@@ -101,14 +108,14 @@
     }
   }
 
-  function writeHubSpotField(form, name, value) {
+  function writeHubSpotField(form, name, value, arrayFirst) {
     if (!form || typeof form.setFieldValue !== "function" || !value) return Promise.resolve(false);
     var keys = ["0-1/" + name, name];
     var i = 0;
     function tryKey() {
       if (i >= keys.length) return Promise.resolve(false);
       var key = keys[i++];
-      var candidates = [value, [value]];
+      var candidates = arrayFirst ? [[value], value] : [value, [value]];
       var c = 0;
       function tryCandidate() {
         if (c >= candidates.length) return tryKey();
@@ -116,7 +123,10 @@
         try { form.setFieldValue(key, candidate); } catch (e) { return tryCandidate(); }
         return new Promise(function (resolve) { setTimeout(resolve, 120); }).then(function () {
           return form.getFieldValue(key).then(function (got) {
-            if (hubSpotFieldMatches(got, value)) return true;
+            if (hubSpotFieldMatches(got, value)) {
+              lockedFields[name] = { key: key, value: candidate };
+              return true;
+            }
             return tryCandidate();
           }).catch(function () { return tryCandidate(); });
         });
@@ -124,6 +134,15 @@
       return tryCandidate();
     }
     return tryKey();
+  }
+
+  function reapplyLocked(name, fallback) {
+    var locked = lockedFields[name];
+    var api = currentHubSpotForm();
+    if (locked && api && typeof api.setFieldValue === "function") {
+      try { api.setFieldValue(locked.key, locked.value); } catch (e) {}
+    }
+    if (fallback) setHubSpotHiddenInput(api, name, fallback);
   }
 
   function setHubSpotHiddenInput(form, name, value) {
@@ -160,30 +179,65 @@
     return currentHubSpotForm();
   }
 
+  function snapshotFromValues(list) {
+    if (window.AlohaPreviewUrl && window.AlohaPreviewUrl.snapshotFromValues) {
+      return window.AlohaPreviewUrl.snapshotFromValues(list);
+    }
+    return {};
+  }
+
   function pushSelection(form) {
     var api = v4Form(form);
     return Promise.resolve()
       .then(function () { return writeHubSpotField(api, "yard_preview_selection", selection); })
       .then(function () { return writeHubSpotField(api, "lead_source", leadSource); })
       .then(function () {
+        if (!imageUrl) return false;
+        // Hidden fields on the v4 embed take a string array.
+        return writeHubSpotField(api, "yard_preview_image", imageUrl, true);
+      })
+      .then(function () {
         setHubSpotHiddenInput(form, "yard_preview_selection", selection);
         setHubSpotHiddenInput(form, "lead_source", leadSource);
+        if (imageUrl) setHubSpotHiddenInput(form, "yard_preview_image", imageUrl);
         return readHidden(api);
+      })
+      .then(function (fields) {
+        return readPayload(api).then(function (payload) {
+          fields.payload = payload;
+          fields.previewImage = imageUrl;
+          fields.previewImageInPayload = !!(imageUrl && payload.yard_preview_image === imageUrl);
+          return fields;
+        });
       });
+  }
+
+  function readPayload(api) {
+    var form = v4Form(api);
+    if (!form || typeof form.getFormFieldValues !== "function") return Promise.resolve({});
+    return form.getFormFieldValues().then(function (list) {
+      return snapshotFromValues(list);
+    }).catch(function () { return {}; });
   }
 
   function readHidden(api) {
     var form = v4Form(api);
     if (!form || !form.getFieldValue) {
-      return Promise.resolve({ selection: selection, leadSource: leadSource });
+      return Promise.resolve({ selection: selection, leadSource: leadSource, previewImageField: "" });
     }
     // HubSpot's field API mixes up replies if two reads are in flight together.
     return form.getFieldValue("0-1/yard_preview_selection").catch(function () { return ""; }).then(function (sel) {
       return form.getFieldValue("0-1/lead_source").catch(function () { return ""; }).then(function (src) {
-        return {
-          selection: fieldText(sel, selection),
-          leadSource: fieldText(src, leadSource)
-        };
+        var imageRead = imageUrl
+          ? form.getFieldValue("0-1/yard_preview_image").catch(function () { return ""; })
+          : Promise.resolve("");
+        return imageRead.then(function (img) {
+          return {
+            selection: fieldText(sel, selection),
+            leadSource: fieldText(src, leadSource),
+            previewImageField: fieldText(img, "")
+          };
+        });
       });
     });
   }
@@ -198,16 +252,27 @@
         return confirmFields(attempt + 1);
       });
     }).catch(function () {
-      announceReady({ selection: selection, leadSource: leadSource });
+      announceReady({ selection: selection, leadSource: leadSource, previewImageField: "", previewImageInPayload: false, payload: {} });
     });
   }
 
   function announceReady(fields) {
+    fields = fields || {};
+    var payload = fields.payload || {};
     reportHeight();
+    try {
+      document.documentElement.setAttribute("data-hs-payload", JSON.stringify(payload));
+      document.documentElement.setAttribute("data-preview-image", imageUrl || "");
+      document.documentElement.setAttribute("data-preview-image-in-payload", fields.previewImageInPayload ? "1" : "0");
+    } catch (e) {}
     notify({
       type: "ready",
       selection: fields.selection,
       leadSource: fields.leadSource,
+      previewImage: imageUrl || "",
+      previewImageField: fields.previewImageField || "",
+      previewImageInPayload: !!fields.previewImageInPayload,
+      payload: payload,
       height: Math.ceil(document.documentElement.scrollHeight)
     });
   }
@@ -247,6 +312,12 @@
       }
     } catch (e) {}
     confirmFields(0);
+  });
+
+  window.addEventListener("hs-form-event:on-interaction:navigate", function (event) {
+    var detail = event && event.detail;
+    if (detail && detail.formId && detail.formId !== HUBSPOT.FORM_GUID) return;
+    pushSelection(null).catch(function () {});
   });
 
   window.addEventListener("hs-form-event:on-submission:success", function (event) {
@@ -308,16 +379,24 @@
       inlineMessage: failedPath ? FAILED_MESSAGE : SUCCESS_MESSAGE,
       onFormReady: function ($form) {
         pushSelection($form).then(function () { return confirmFields(0); }).catch(function () {
-          announceReady({ selection: selection, leadSource: leadSource });
+          announceReady({ selection: selection, leadSource: leadSource, previewImageField: "", previewImageInPayload: false, payload: {} });
         });
       },
       onFormSubmit: function ($form) {
+        reapplyLocked("yard_preview_selection", selection);
+        reapplyLocked("lead_source", leadSource);
+        if (imageUrl) reapplyLocked("yard_preview_image", imageUrl);
         setHubSpotHiddenInput($form, "yard_preview_selection", selection);
         setHubSpotHiddenInput($form, "lead_source", leadSource);
+        if (imageUrl) setHubSpotHiddenInput($form, "yard_preview_image", imageUrl);
       },
       onBeforeFormSubmit: function ($form) {
+        reapplyLocked("yard_preview_selection", selection);
+        reapplyLocked("lead_source", leadSource);
+        if (imageUrl) reapplyLocked("yard_preview_image", imageUrl);
         setHubSpotHiddenInput($form, "yard_preview_selection", selection);
         setHubSpotHiddenInput($form, "lead_source", leadSource);
+        if (imageUrl) setHubSpotHiddenInput($form, "yard_preview_image", imageUrl);
       },
       onFormSubmitted: function ($form, data) {
         var values = data && data.submissionValues;
