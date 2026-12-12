@@ -681,13 +681,19 @@ function simulatePreviewFailureRequested() {
   }
 }
 
+function leadHarnessHostAllowed(host) {
+  if (host === "localhost" || host === "127.0.0.1") return true;
+  if (/^deploy-preview-\d+--alohapoolsusa\.netlify\.app$/.test(host)) return true;
+  // Branch deploys are <branch>--alohapoolsusa.netlify.app. Production is
+  // alohapoolsusa.netlify.app and has no double dash, so it is not included.
+  if (/^[a-z0-9-]+--alohapoolsusa\.netlify\.app$/.test(host)) return true;
+  return false;
+}
+
 function leadHarnessRequested() {
   try {
     if (new URLSearchParams(window.location.search).get("leadHarness") !== "1") return false;
-    const host = window.location.hostname;
-    if (host === "alohapoolsusa.netlify.app") return false;
-    if (host === "alohapoolsusa.com" || host === "www.alohapoolsusa.com") return false;
-    return true;
+    return leadHarnessHostAllowed(window.location.hostname);
   } catch (e) {
     return false;
   }

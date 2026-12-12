@@ -49,12 +49,16 @@
   var failedPath = params.get("failed") === "1";
   var submitted = false;
 
+  function harnessHostAllowed(host) {
+    if (host === "localhost" || host === "127.0.0.1") return true;
+    if (/^deploy-preview-\d+--alohapoolsusa\.netlify\.app$/.test(host)) return true;
+    if (/^[a-z0-9-]+--alohapoolsusa\.netlify\.app$/.test(host)) return true;
+    return false;
+  }
+
   function harnessAllowed() {
     if (params.get("harness") !== "1") return false;
-    var host = window.location.hostname;
-    if (host === "alohapoolsusa.netlify.app") return false;
-    if (host === "alohapoolsusa.com" || host === "www.alohapoolsusa.com") return false;
-    return true;
+    return harnessHostAllowed(window.location.hostname);
   }
 
   function notify(payload) {
