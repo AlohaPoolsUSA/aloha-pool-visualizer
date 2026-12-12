@@ -659,21 +659,54 @@ const SHOW_PRICING = false;
 const CATEGORIES = ["Pool", "Hot Tub", "Swim Spa"];
 
 /* ---------------------------------------------------------------------------
-   Lead form. The customer sees HubSpot's own embed of Tina's "Aloha Yard
-   Preview Lead Form" (portal 40117408, region na1), so reCAPTCHA stays on
-   the form and we never post to the Forms API. Submitting that embed unlocks
-   the preview. If the embed script does not load, the same fields go to the
-   Netlify form "lead-capture" instead.
+   Lead form. HubSpot's embed lives on lead-form.html, which this page loads
+   in an iframe sandboxed without top navigation. A thank-you redirect from
+   HubSpot then stays inside that frame. The frame tells this page when the
+   form is submitted, and this page unlocks the preview. If that frame does
+   not become ready, the same fields go to the Netlify form "lead-capture".
 --------------------------------------------------------------------------- */
-const HUBSPOT = {
-  PORTAL_ID: "40117408",                              // Aloha HubSpot account
-  FORM_GUID: "50091cd0-364a-45e2-9519-98835b56d989",  // Aloha Yard Preview Lead Form
-  REGION: "na1",
-};
-const HUBSPOT_EMBED_SRC = "https://js.hsforms.net/forms/embed/v2.js";
-const HUBSPOT_FORM_TARGET = "aloha-yard-hs-form";
-const HUBSPOT_EMBED_TIMEOUT_MS = 6000;
+const LEAD_FORM_PAGE = "lead-form.html";
+const LEAD_FRAME_ID = "aloha-lead-frame";
+const LEAD_FRAME_SANDBOX = "allow-forms allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
+const LEAD_FRAME_TIMEOUT_MS = 8000;
 const LEAD_SOURCE = "Visualizer";
+const PREVIEW_FAILED_NOTE = " | PREVIEW FAILED, send design";
+const PREVIEW_BUSY_MESSAGE = "Our preview tool is busy right now, a team member will send your design shortly.";
+
+function simulatePreviewFailureRequested() {
+  try {
+    return new URLSearchParams(window.location.search).get("previewFail") === "1";
+  } catch (e) {
+    return false;
+  }
+}
+
+function leadHarnessHostAllowed(host) {
+  if (host === "localhost" || host === "127.0.0.1") return true;
+  if (/^deploy-preview-\d+--alohapoolsusa\.netlify\.app$/.test(host)) return true;
+  // Branch deploys are <branch>--alohapoolsusa.netlify.app. Production is
+  // alohapoolsusa.netlify.app and has no double dash, so it is not included.
+  if (/^[a-z0-9-]+--alohapoolsusa\.netlify\.app$/.test(host)) return true;
+  return false;
+}
+
+function leadHarnessRequested() {
+  try {
+    if (new URLSearchParams(window.location.search).get("leadHarness") !== "1") return false;
+    return leadHarnessHostAllowed(window.location.hostname);
+  } catch (e) {
+    return false;
+  }
+}
+
+function leadFormUrl(selection, failed) {
+  const params = new URLSearchParams();
+  params.set("selection", selection || "");
+  params.set("source", LEAD_SOURCE);
+  if (failed) params.set("failed", "1");
+  if (leadHarnessRequested()) params.set("harness", "1");
+  return LEAD_FORM_PAGE + "?" + params.toString();
+}
 
 // Dropdown choices copied from the HubSpot form on alohapoolsusa.com
 // (Schedule Consultation page, read Dec 10, 2026). Indiana is left out for
@@ -705,98 +738,6 @@ function productOfInterestFor(category, installType) {
 }
 const SMS_CONSENT_TEXT = "I agree to receive recurring automated text messages at the phone number provided. Msg & data rates may apply. Msg frequency varies. Reply HELP for help and STOP to cancel.";
 
-function loadHubSpotEmbedScript() {
-  return new Promise((resolve, reject) => {
-    if (window.hbspt && window.hbspt.forms && typeof window.hbspt.forms.create === "function") {
-      resolve();
-      return;
-    }
-    const existing = document.querySelector('script[src="' + HUBSPOT_EMBED_SRC + '"]');
-    const script = existing || document.createElement("script");
-    let settled = false;
-    function finish(err) {
-      if (settled) return;
-      settled = true;
-      if (err) reject(err);
-      else resolve();
-    }
-    script.addEventListener("load", () => {
-      if (window.hbspt && window.hbspt.forms) finish();
-      else finish(new Error("HubSpot embed loaded without hbspt.forms"));
-    });
-    script.addEventListener("error", () => finish(new Error("HubSpot embed script failed")));
-    if (!existing) {
-      script.src = HUBSPOT_EMBED_SRC;
-      script.async = true;
-      script.charset = "utf-8";
-      document.head.appendChild(script);
-    }
-  });
-}
-
-// Hidden fields on this form are contact properties. The embed renders them
-// inside a cross-origin frame, so the value is written with HubSpot's
-// setFieldValue (string, then a one-item array, which is how lead_source
-// comes back). An inline form, if HubSpot renders one, gets the input value
-// plus input and change events.
-function hubSpotFieldMatches(got, value) {
-  if (Array.isArray(got)) return got.filter(Boolean).join("") === value;
-  return got != null && String(got) === value;
-}
-
-function currentHubSpotForm() {
-  try {
-    const forms = window.HubSpotFormsV4 && window.HubSpotFormsV4.getForms && window.HubSpotFormsV4.getForms();
-    if (!forms || !forms.length) return null;
-    for (let i = 0; i < forms.length; i++) {
-      if (forms[i].getFormId && forms[i].getFormId() === HUBSPOT.FORM_GUID) return forms[i];
-    }
-    return forms[0];
-  } catch (e) {
-    return null;
-  }
-}
-
-async function writeHubSpotField(form, name, value) {
-  if (!form || typeof form.setFieldValue !== "function" || !value) return false;
-  const keys = ["0-1/" + name, name];
-  for (let i = 0; i < keys.length; i++) {
-    const key = keys[i];
-    const candidates = [value, [value]];
-    for (let c = 0; c < candidates.length; c++) {
-      try { form.setFieldValue(key, candidates[c]); } catch (e) { continue; }
-      await new Promise((resolve) => setTimeout(resolve, 120));
-      let got = null;
-      try { got = await form.getFieldValue(key); } catch (e) { continue; }
-      if (hubSpotFieldMatches(got, value)) return true;
-    }
-  }
-  return false;
-}
-
-function setHubSpotHiddenInput(form, name, value) {
-  const fromJquery = form && form[0];
-  const root = (fromJquery && fromJquery.querySelector && fromJquery)
-    || (form && form.querySelector && form)
-    || document.getElementById(HUBSPOT_FORM_TARGET);
-  if (!root || !root.querySelector) return;
-  const input = root.querySelector('input[name="' + name + '"], input[name="0-1/' + name + '"]');
-  if (!input) return;
-  input.value = value;
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-  input.dispatchEvent(new Event("change", { bubbles: true }));
-  if (form && form.find) {
-    const el = form.find('input[name="' + name + '"], input[name="0-1/' + name + '"]');
-    if (el && el.length && el.val) {
-      el.val(value);
-      if (el.trigger) {
-        el.trigger("input");
-        el.trigger("change");
-      }
-    }
-  }
-}
-
 function materialsForCategory(cat) {
   return ["All", ...Array.from(new Set(PRODUCTS.filter((p) => p.category === cat).map((p) => p.material)))];
 }
@@ -820,7 +761,9 @@ function PoolVisualizer() {
   const [features, setFeatures] = useState([]);
   const [processing, setProcessing] = useState(false);
   const [generatedImage, setGeneratedImage] = useState(null);
-  const [generationError, setGenerationError] = useState(null);
+  const [previewFailed, setPreviewFailed] = useState(false); // generation failed; still collect the lead
+  const [previewRetryUsed, setPreviewRetryUsed] = useState(false); // one manual try, then stay on the fallback
+  const [previewRetrying, setPreviewRetrying] = useState(false);
   const [leadSubmitted, setLeadSubmitted] = useState(false);
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadSubmitError, setLeadSubmitError] = useState(null);
@@ -835,8 +778,8 @@ function PoolVisualizer() {
   const [leadTimeframe, setLeadTimeframe] = useState("");
   const [leadSmsOptIn, setLeadSmsOptIn] = useState(false); // must stay unchecked by default
   const [hsMode, setHsMode] = useState("pending"); // pending | embed | fallback
-  const hsApiRef = useRef(null);
   const yardSelectionRef = useRef("");
+  const [leadFrameHeight, setLeadFrameHeight] = useState(480);
   const leadUnlockedRef = useRef(false);
   const [refPoints, setRefPoints] = useState([]);
   const [refFeetInput, setRefFeetInput] = useState("");
@@ -873,14 +816,12 @@ function PoolVisualizer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category, material, installType, collection]);
 
-  // Mount HubSpot's embed when the preview is ready to unlock. Listeners are
-  // registered before hbspt.forms.create so the na1 frame's ready event is
-  // not missed. v2 callbacks cover an inline form; the frame fires
-  // hs-form-event and hsFormCallback instead, and either path unlocks once.
+  // Listen for the sandboxed lead-form.html frame. A submit there posts
+  // back here; HubSpot's thank-you redirect stays inside that frame.
   useEffect(() => {
-    if (!generatedImage || leadSubmitted) return undefined;
+    if ((!generatedImage && !previewFailed) || leadSubmitted) return undefined;
     let cancelled = false;
-    let pushedSelection = false;
+    let embedReady = false;
     leadUnlockedRef.current = false;
     setHsMode("pending");
 
@@ -892,133 +833,47 @@ function PoolVisualizer() {
       setLeadSubmitted(true);
     }
 
-    function firstNameFrom(value) {
-      if (Array.isArray(value)) return value[0] || "";
-      return value || "";
-    }
-
-    async function pushSelection(form) {
-      const selection = yardSelectionRef.current;
-      if (form) hsApiRef.current = form;
-      const api = form || hsApiRef.current;
-      if (api) {
-        await writeHubSpotField(api, "yard_preview_selection", selection);
-        await writeHubSpotField(api, "lead_source", LEAD_SOURCE);
-      }
-      setHubSpotHiddenInput(form, "yard_preview_selection", selection);
-      setHubSpotHiddenInput(form, "lead_source", LEAD_SOURCE);
-    }
-
-    function markEmbedReady(form) {
-      if (cancelled) return;
-      const api = form || hsApiRef.current || currentHubSpotForm();
-      if (api) hsApiRef.current = api;
-      setHsMode("embed");
-      clearTimeout(timeoutId);
-      if (api && !pushedSelection) {
-        pushedSelection = true;
-        pushSelection(api);
-      }
-    }
-
-    function onReady(event) {
-      const detail = event && event.detail;
-      if (detail && detail.formId && detail.formId !== HUBSPOT.FORM_GUID) return;
-      let form = null;
-      try {
-        if (window.HubSpotFormsV4 && window.HubSpotFormsV4.getFormFromEvent) {
-          form = window.HubSpotFormsV4.getFormFromEvent(event);
-        }
-      } catch (e) { /* frame not ready yet */ }
-      markEmbedReady(form);
-    }
-
-    async function onSuccess(event) {
-      const detail = event && event.detail;
-      if (detail && detail.formId && detail.formId !== HUBSPOT.FORM_GUID) return;
-      let first = "";
-      try {
-        const form = window.HubSpotFormsV4.getFormFromEvent(event);
-        first = firstNameFrom(await form.getFieldValue("0-1/firstname"));
-      } catch (e) { /* thank-you still unlocks */ }
-      unlockLead(first);
-    }
-
-    function onMessage(event) {
+    function onLeadMessage(event) {
+      if (event.origin !== window.location.origin) return;
+      const frame = document.getElementById(LEAD_FRAME_ID);
+      if (!frame || event.source !== frame.contentWindow) return;
       const data = event.data;
-      if (!data || data.type !== "hsFormCallback") return;
-      if (data.id && data.id !== HUBSPOT.FORM_GUID) return;
-      if (data.eventName === "onFormReady") markEmbedReady(null);
-      if (data.eventName === "onFormSubmitted") {
-        const payload = data.data || {};
-        const values = payload.submissionValues || payload;
-        unlockLead(firstNameFrom(values.firstname));
+      if (!data || data.channel !== "aloha-yard-lead") return;
+      if (data.type === "ready") {
+        embedReady = true;
+        if (data.selection) {
+          frame.setAttribute("data-selection", String(data.selection));
+          document.body.setAttribute("data-yard-selection", String(data.selection));
+        }
+        if (data.leadSource) {
+          frame.setAttribute("data-lead-source", String(data.leadSource));
+          document.body.setAttribute("data-lead-source", String(data.leadSource));
+        }
+        if (!cancelled) setHsMode("embed");
+        clearTimeout(timeoutId);
       }
+      if ((data.type === "ready" || data.type === "resize") && typeof data.height === "number" && data.height > 0) {
+        setLeadFrameHeight(Math.min(Math.max(Math.ceil(data.height), 240), 4000));
+      }
+      if (data.type === "redirect-attempt") {
+        document.body.setAttribute("data-top-blocked", data.topBlocked ? "1" : "0");
+        document.body.setAttribute("data-parent-blocked", data.parentBlocked ? "1" : "0");
+      }
+      if (data.type === "submitted") unlockLead(data.firstName);
+      if (data.type === "unavailable" && !cancelled) setHsMode("fallback");
     }
 
-    window.addEventListener("hs-form-event:on-ready", onReady);
-    window.addEventListener("hs-form-event:on-submission:success", onSuccess);
-    window.addEventListener("message", onMessage);
-
+    window.addEventListener("message", onLeadMessage);
     const timeoutId = setTimeout(() => {
-      if (cancelled || pushedSelection) return;
-      const root = document.getElementById(HUBSPOT_FORM_TARGET);
-      const appeared = root && root.querySelector("iframe, form");
-      if (appeared) markEmbedReady(hsApiRef.current);
-      else setHsMode("fallback");
-    }, HUBSPOT_EMBED_TIMEOUT_MS);
-
-    const root = document.getElementById(HUBSPOT_FORM_TARGET);
-    const observer = root && new MutationObserver(() => {
-      if (root.querySelector("iframe, form")) markEmbedReady(hsApiRef.current);
-    });
-    if (observer && root) observer.observe(root, { childList: true, subtree: true });
-
-    loadHubSpotEmbedScript().then(() => {
-      if (cancelled || !window.hbspt || !window.hbspt.forms) {
-        if (!cancelled) setHsMode("fallback");
-        return;
-      }
-      if (!document.getElementById(HUBSPOT_FORM_TARGET)) return;
-      window.hbspt.forms.create({
-        region: HUBSPOT.REGION,
-        portalId: HUBSPOT.PORTAL_ID,
-        formId: HUBSPOT.FORM_GUID,
-        target: "#" + HUBSPOT_FORM_TARGET,
-        css: "",
-        onFormReady: function ($form) {
-          markEmbedReady(null);
-          pushSelection(null);
-          setHubSpotHiddenInput($form, "yard_preview_selection", yardSelectionRef.current);
-          setHubSpotHiddenInput($form, "lead_source", LEAD_SOURCE);
-        },
-        onFormSubmit: function ($form) {
-          setHubSpotHiddenInput($form, "yard_preview_selection", yardSelectionRef.current);
-        },
-        onBeforeFormSubmit: function ($form) {
-          setHubSpotHiddenInput($form, "yard_preview_selection", yardSelectionRef.current);
-        },
-        onFormSubmitted: function ($form, data) {
-          const values = data && data.submissionValues;
-          unlockLead(values && values.firstname);
-        },
-      });
-    }).catch(() => {
-      if (!cancelled) setHsMode("fallback");
-    });
+      if (!cancelled && !embedReady) setHsMode("fallback");
+    }, LEAD_FRAME_TIMEOUT_MS);
 
     return () => {
       cancelled = true;
       clearTimeout(timeoutId);
-      if (observer) observer.disconnect();
-      window.removeEventListener("hs-form-event:on-ready", onReady);
-      window.removeEventListener("hs-form-event:on-submission:success", onSuccess);
-      window.removeEventListener("message", onMessage);
-      hsApiRef.current = null;
-      const container = document.getElementById(HUBSPOT_FORM_TARGET);
-      if (container) container.innerHTML = "";
+      window.removeEventListener("message", onLeadMessage);
     };
-  }, [generatedImage, leadSubmitted]);
+  }, [generatedImage, previewFailed, leadSubmitted]);
 
   function selectCategory(cat) {
     setCategory(cat);
@@ -1222,7 +1077,7 @@ function PoolVisualizer() {
       product_of_interest: productOfInterestFor(category, product.installType),
       timeframe_to_purchase: leadTimeframe,
       opt_in_sms: leadSmsOptIn ? "true" : "false",
-      yard_preview_selection: yardPreviewSelection(),
+      yard_preview_selection: yardPreviewSelection() + (previewFailed ? PREVIEW_FAILED_NOTE : ""),
       lead_source: LEAD_SOURCE,
     };
     if (leadCountyInfo) fields[leadCountyInfo.field] = leadCounty;
@@ -1485,9 +1340,15 @@ function smoothClosedPathData(points) {
     });
   }
 
-  async function generatePreview() {
-    setProcessing(true);
-    setGenerationError(null);
+  async function generatePreview(manualRetry) {
+    const isRetry = manualRetry === true;
+    // A manual retry stays on this step so the lead form is not unmounted.
+    // The first attempt still uses the full-page working state.
+    if (isRetry) setPreviewRetrying(true);
+    else {
+      setProcessing(true);
+      setPreviewRetryUsed(false);
+    }
     setGeneratedImage(null);
 
     try {
@@ -1589,42 +1450,46 @@ Place it in a believable spot for this yard, such as on a patio or a level pad c
 Match the existing lighting, camera angle, and perspective of the original photo exactly. Keep the house, landscaping, fences, and everything else in the photo unchanged. Photorealistic result, not a rendering or illustration.`;
       }
 
+      const requestBody = { prompt, mimeType, base64Data };
+      if (simulatePreviewFailureRequested()) requestBody.simulatePreviewFailure = true;
+
       let res;
       try {
         res = await fetch("/.netlify/functions/generate-image", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prompt, mimeType, base64Data }),
+          body: JSON.stringify(requestBody),
         });
       } catch (networkErr) {
         console.error("Network error calling generate-image:", networkErr);
-        throw new Error("We couldn't reach the server. Check your connection and try again.");
+        throw networkErr;
       }
 
-      let data;
+      let data = {};
       try {
         data = await res.json();
       } catch (parseErr) {
         console.error("Malformed response from generate-image:", parseErr, res.status);
-        throw new Error("Something went wrong on our end. Please try again in a moment.");
+        throw parseErr;
       }
 
-      if (!res.ok) {
-        console.error("Server error from generate-image:", res.status, data);
-        throw new Error("We couldn't generate a preview right now. Please try again in a moment.");
+      if (!res.ok || !data.image) {
+        console.error("generate-image did not return an image:", res.status, data);
+        throw new Error("preview-unavailable");
       }
 
-      if (data.image) {
-        setGeneratedImage(data.image);
-      } else {
-        console.error("generate-image responded without an image:", data);
-        throw new Error("We couldn't generate a preview from that photo. Try a different photo, or fewer features, and try again.");
-      }
+      setGeneratedImage(data.image);
+      setPreviewFailed(false);
+      setPreviewRetryUsed(false);
     } catch (err) {
-      setGenerationError((err && err.message) || "Something went wrong generating your preview. Please try again.");
+      console.error("Preview generation failed:", err);
+      setGeneratedImage(null);
+      setPreviewFailed(true);
+      if (isRetry) setPreviewRetryUsed(true);
     }
 
     setProcessing(false);
+    setPreviewRetrying(false);
     setStep(2);
   }
 
@@ -1657,19 +1522,8 @@ Match the existing lighting, camera angle, and perspective of the original photo
     }),
   ];
 
-  const yardSelection = yardPreviewSelection();
+  const yardSelection = yardPreviewSelection() + (previewFailed ? PREVIEW_FAILED_NOTE : "");
   yardSelectionRef.current = yardSelection;
-
-  useEffect(() => {
-    if (hsMode !== "embed") return undefined;
-    const form = hsApiRef.current || currentHubSpotForm();
-    if (form) hsApiRef.current = form;
-    let cancelled = false;
-    writeHubSpotField(form, "yard_preview_selection", yardSelection).then(() => {
-      if (!cancelled) setHubSpotHiddenInput(null, "yard_preview_selection", yardSelection);
-    });
-    return () => { cancelled = true; };
-  }, [yardSelection, hsMode]);
 
   return (
     <div style={{ background: "var(--deep)", minHeight: "100vh", fontFamily: "var(--font-body)" }} className="w-full">
@@ -1977,7 +1831,24 @@ Match the existing lighting, camera angle, and perspective of the original photo
             <div className="md:col-span-3">
               <p className="pv-section-label text-xs uppercase tracking-wide mb-2" style={{ color: "var(--aqua)" }}>Preview</p>
               <div className="pv-card rounded-2xl overflow-hidden relative">
-                {generatedImage && leadSubmitted ? (
+                {previewFailed && !generatedImage ? (
+                  <div className="p-6">
+                    <p className="text-sm font-medium leading-relaxed" style={{ color: "var(--foam)" }}>
+                      {leadSubmitted ? "A team member will follow up with your design." : PREVIEW_BUSY_MESSAGE}
+                    </p>
+                    {!leadSubmitted && !previewRetryUsed && (
+                      <button
+                        type="button"
+                        onClick={() => generatePreview(true)}
+                        disabled={processing || previewRetrying}
+                        className="rounded-full px-4 py-2 text-xs font-medium mt-3"
+                        style={{ background: "transparent", color: "var(--aqua)", border: "1px solid rgba(49,97,149,0.35)", minHeight: 32 }}
+                      >
+                        {previewRetrying ? "Trying again..." : "Try again"}
+                      </button>
+                    )}
+                  </div>
+                ) : generatedImage && leadSubmitted ? (
                   <img src={generatedImage} alt="AI-generated pool concept" className="w-full object-cover" style={{ maxHeight: 360 }} />
                 ) : generatedImage && !leadSubmitted ? (
                   <>
@@ -1995,42 +1866,37 @@ Match the existing lighting, camera angle, and perspective of the original photo
                   </>
                 )}
               </div>
-              {generationError && (
-                <div className="rounded-lg p-3 mt-3" style={{ background: "rgba(220,80,80,0.12)", border: "1px solid rgba(220,80,80,0.3)" }}>
-                  <p className="text-xs" style={{ color: "#B42318" }}>{generationError}</p>
-                  <button
-                    onClick={generatePreview}
-                    disabled={processing}
-                    className="rounded-full px-4 py-2 text-xs font-medium mt-2"
-                    style={{ background: "rgba(220,80,80,0.08)", color: "#B42318", border: "1px solid rgba(220,80,80,0.4)", minHeight: 32 }}
-                  >
-                    {processing ? "Trying again..." : "Try again"}
-                  </button>
-                </div>
-              )}
+              {!previewFailed && (
               <p style={{ color: "rgba(30,51,80,0.7)" }} className="text-xs mt-3 leading-relaxed">
                 {generatedImage && leadSubmitted
                   ? "AI-generated composite based on your photo and selections below."
                   : generatedImage
                   ? "Enter your contact info to unlock your personalized preview."
-                  : generationError
-                  ? "You can adjust your design and try again, or go back and choose a different photo."
                   : `This is your uploaded photo standing in for the generated image. ${product.name} (${selectedSize.label}) with ${deckingObj.name.toLowerCase()} decking${features.length > 0 ? ` and ${features.map((id) => FEATURES.find((f) => f.id === id).name.toLowerCase()).join(", ")}` : ""} would be composited here.`}
               </p>
+              )}
             </div>
 
             <div className="md:col-span-2">
-              {generatedImage && !leadSubmitted && (
+              {(generatedImage || previewFailed) && !leadSubmitted && (
                 <div className="pv-card rounded-xl p-4">
-                  <p className="pv-title text-lg mb-1">See your result</p>
+                  <p className="pv-title text-lg mb-1">{previewFailed && !generatedImage ? "Get your design" : "See your result"}</p>
                   <p className="text-xs mb-3" style={{ color: "rgba(30,51,80,0.7)" }}>
-                    {hsMode === "fallback"
+                    {previewFailed && !generatedImage
+                      ? "Enter your info and a team member will follow up with your design."
+                      : hsMode === "fallback"
                       ? "We couldn't reach the secure form. Enter your info here and we'll still unlock your preview."
                       : "Enter your info and we'll unlock your preview and have a design specialist follow up."}
                   </p>
                   {hsMode !== "fallback" && (
                     <>
-                      <div id={HUBSPOT_FORM_TARGET} data-yard-preview-selection={yardSelection} />
+                      <iframe
+                        id={LEAD_FRAME_ID}
+                        title="Aloha Pools lead form"
+                        src={leadFormUrl(yardSelection, previewFailed && !generatedImage)}
+                        sandbox={LEAD_FRAME_SANDBOX}
+                        style={{ width: "100%", height: leadFrameHeight, border: 0, display: "block", background: "#1E3350", borderRadius: 12 }}
+                      />
                       {hsMode === "pending" && (
                         <p className="text-xs mt-2" style={{ color: "rgba(30,51,80,0.7)" }}>Loading the form…</p>
                       )}
@@ -2083,7 +1949,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
                     onClick={submitLead}
                     className="pv-btn-primary rounded-full px-5 py-3 font-medium text-sm w-full text-center"
                   >
-                    {leadSubmitting ? "Submitting..." : "See my preview"}
+                    {leadSubmitting ? "Submitting..." : (previewFailed && !generatedImage ? "Send my info" : "See my preview")}
                   </button>
                   </>
                   )}
@@ -2117,14 +1983,21 @@ Match the existing lighting, camera angle, and perspective of the original photo
                     </>
                   )}
 
+                  {!(previewFailed && !generatedImage) && (
                   <div className="rounded-xl p-3 mt-3" style={{ background: "rgba(228,125,57,0.08)", border: "1px solid rgba(228,125,57,0.25)" }}>
                     <p className="text-xs leading-relaxed" style={{ color: "rgba(30,51,80,0.95)" }}>
-                      This visualization {SHOW_PRICING ? "and estimate are" : "is"} conceptual only, generated from the photo and options provided. Final design and pricing are subject to an on-site consultation with an Aloha Pools &amp; Spas design specialist.
+                      This preview is created by AI from your photo and selections. It's meant to give you a feel for the idea, and it won't always get every detail right, like sizes, placement, or how your yard looks. Your final design and pricing will be set during an on-site consultation with an Aloha Pools & Spas design specialist.
                     </p>
                   </div>
+                  )}
 
                   <div className="pv-card rounded-xl p-5 mt-4 text-center">
-                    {leadDeliveryFailed ? (
+                    {previewFailed && !generatedImage ? (
+                      <>
+                        <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Thanks, {leadFirst.trim() || "there"}!</p>
+                        <p style={{ color: "rgba(30,51,80,0.8)" }} className="text-sm">A team member will follow up with your design.</p>
+                      </>
+                    ) : leadDeliveryFailed ? (
                       <>
                         <p style={{ color: "var(--foam)" }} className="font-medium mb-1">Here's your preview!</p>
                         <p style={{ color: "rgba(30,51,80,0.8)" }} className="text-sm">We had trouble saving your contact info. To talk with a design specialist, please call Aloha Pools at 731-885-2020.</p>
@@ -2145,10 +2018,10 @@ Match the existing lighting, camera angle, and perspective of the original photo
                 </>
               )}
 
-              {!generatedImage && !leadSubmitted && (
+              {!generatedImage && !leadSubmitted && !previewFailed && (
                 <div className="flex flex-col gap-2">
                   <p className="text-xs" style={{ color: "rgba(30,51,80,0.7)" }}>
-                    {generationError ? "Adjust your design and try again." : "Preview not yet generated."}
+                    Preview not yet generated.
                   </p>
                   <button onClick={() => setStep(1)} className="rounded-full px-5 py-3 font-medium text-sm text-center" style={{ background: "transparent", color: "var(--aqua-light)", border: "1px solid rgba(49,97,149,0.3)" }}>
                     Adjust design

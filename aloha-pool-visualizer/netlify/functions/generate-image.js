@@ -7,10 +7,47 @@
 // (read from an environment variable, never hardcoded) and forwards the
 // request to Gemini, then returns the result back to the frontend.
 
+function requestHost(event) {
+  const headers = (event && event.headers) || {};
+  const raw = headers.host || headers.Host || "";
+  return String(raw).split(",")[0].trim().toLowerCase();
+}
+
+function previewFailureSimulationAllowed(event) {
+  const context = process.env.CONTEXT || "";
+  if (context === "production") return false;
+  if (context === "deploy-preview" || context === "branch-deploy" || context === "dev") return true;
+  // CONTEXT is not always set inside the function at runtime. The preview
+  // and branch-deploy hostnames are the backup, and the production host is not.
+  const host = requestHost(event);
+  if (host === "localhost" || host.startsWith("localhost:") || host.startsWith("127.0.0.1")) return true;
+  if (host === "alohapoolsusa.netlify.app") return false;
+  if (/^deploy-preview-\d+--alohapoolsusa\.netlify\.app$/.test(host)) return true;
+  if (/^[a-z0-9-]+--alohapoolsusa\.netlify\.app$/.test(host)) return true;
+  return false;
+}
+
 exports.handler = async function (event) {
   // Only accept POST requests.
   if (event.httpMethod !== "POST") {
     return { statusCode: 405, body: JSON.stringify({ error: "Method not allowed" }) };
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(event.body);
+  } catch (e) {
+    return { statusCode: 400, body: JSON.stringify({ error: "Invalid request body" }) };
+  }
+
+  // Deploy previews, branch deploys, and local `netlify dev` can force a
+  // failure with { simulatePreviewFailure: true } so the page fallback can
+  // be checked without calling Gemini. Production ignores the flag.
+  if (payload && payload.simulatePreviewFailure === true && previewFailureSimulationAllowed(event)) {
+    return {
+      statusCode: 503,
+      body: JSON.stringify({ error: "Simulated preview failure" }),
+    };
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -19,13 +56,6 @@ exports.handler = async function (event) {
       statusCode: 500,
       body: JSON.stringify({ error: "Server is missing GEMINI_API_KEY. Set it in Netlify's environment variables." }),
     };
-  }
-
-  let payload;
-  try {
-    payload = JSON.parse(event.body);
-  } catch (e) {
-    return { statusCode: 400, body: JSON.stringify({ error: "Invalid request body" }) };
   }
 
   const { prompt, mimeType, base64Data } = payload;
