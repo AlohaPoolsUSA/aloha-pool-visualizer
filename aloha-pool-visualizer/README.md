@@ -4,9 +4,11 @@ AI-powered backyard pool visualizer and price estimator, built for Aloha Pools &
 
 ## What's in this project
 
-- `index.html` — the whole frontend app (photo upload, catalog, pricing, AI preview)
-- `netlify/functions/generate-image.js` — a backend function that calls the Gemini API. This is what keeps the API key secret from anyone visiting the site.
-- `netlify.toml` — tells Netlify how to build and run this project
+- `index.html`: the whole frontend app (photo upload, catalog, pricing, AI preview)
+- `lead-form.html`: the HubSpot lead form, loaded in a frame from the preview step
+- `netlify/functions/generate-image.js`: a backend function that calls the Gemini API. This is what keeps the API key secret from anyone visiting the site.
+- `netlify/functions/yard-preview-upload.mjs`, `yard-preview-image.mjs`, `yard-preview-claim.mjs`, and `yard-preview-cleanup.mjs`: store the preview JPEG, serve it at an unguessable link, and delete expired images
+- `netlify.toml`: tells Netlify how to build and run this project
 
 ## Editing the catalog
 
@@ -37,4 +39,5 @@ Once it's live on a Netlify URL, embed it into a WordPress page using an iframe 
 - Pricing throughout is placeholder data until Aloha's real price list is loaded in.
 - Six add-on packages (Badge of Honor, Big Chill, Stadium, Hoosier Daddy, McFather, Darth Vader) are priced using amenity-package cost only, the base pool shell price for those still needs to be added once available.
 - The lead form that unlocks the preview posts to the HubSpot "Aloha Yard Preview Lead Form" (portal and form IDs in the `HUBSPOT` block in `index.html`). If HubSpot rejects a field (for example one that is not on the form), the lead is sent again without it and a full copy is saved to the Netlify form "lead-capture" with the error. If HubSpot fails completely, the lead goes to Netlify instead.
+- When a preview image exists, the app stores a JPEG in Netlify Blobs while the customer fills in the lead form and puts the link in the hidden field `yard_preview_image_url` before they submit. The Netlify form "lead-capture" gets the same link if HubSpot's embed does not load. If the image cannot be stored, the lead still submits without the link. Submitted images are deleted after 90 days (a daily cleanup at 08:15 UTC, 3:15 AM Eastern Standard Time, 4:15 AM Eastern Daylight Time). Images from sessions that never submit are deleted after 48 hours. HubSpot needs a hidden single-line text field named `yard_preview_image_url`. The lead still goes through if that field has not been added yet.
 - The AI-generated preview is a best-effort visualization, not a to-scale architectural rendering. The pool's shape and size are guided by an on-photo outline when the customer provides a reference measurement, but placement and exact proportions can still vary between generations.

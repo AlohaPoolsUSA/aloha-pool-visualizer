@@ -8,6 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="yard-preview-field.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -178,6 +179,7 @@
   <input type="text" name="opt_in_sms" />
   <input type="text" name="yard_preview_selection" />
   <input type="text" name="lead_source" />
+  <input type="text" name="yard_preview_image_url" />
   <input type="text" name="hubspot_error" />
   <input type="text" name="bot-field" />
 </form>
@@ -747,6 +749,142 @@ function formatMoney(n) {
   return n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 }
 
+function acceptedPreviewUrl(url) {
+  const api = window.AlohaYardPreviewField;
+  if (!api || typeof api.isPreviewImageUrl !== "function") return "";
+  if (!api.isPreviewImageUrl(url, window.location.href)) return "";
+  return url;
+}
+
+function compressPreviewJpeg(dataUrl) {
+  return new Promise(function (resolve, reject) {
+    const img = new Image();
+    img.onload = function () {
+      let width = img.naturalWidth || img.width;
+      let height = img.naturalHeight || img.height;
+      if (!width || !height) {
+        reject(new Error("image"));
+        return;
+      }
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        reject(new Error("canvas"));
+        return;
+      }
+      const maxBytes = 400 * 1024;
+      const minBytes = 200 * 1024;
+      if (Math.max(width, height) > 1600) {
+        const scale = 1600 / Math.max(width, height);
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
+      }
+      function draw() {
+        canvas.width = width;
+        canvas.height = height;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+      }
+      function toBlob(quality) {
+        return new Promise(function (res) { canvas.toBlob(res, "image/jpeg", quality); });
+      }
+      draw();
+      let quality = 0.82;
+      toBlob(quality).then(function next(blob) {
+        if (!blob) {
+          reject(new Error("compress"));
+          return;
+        }
+        if (blob.size > maxBytes && quality > 0.5) {
+          quality = Math.round((quality - 0.08) * 100) / 100;
+          toBlob(quality).then(next).catch(reject);
+          return;
+        }
+        if (blob.size > maxBytes && Math.max(width, height) > 640) {
+          const scale = 0.8;
+          width = Math.max(1, Math.round(width * scale));
+          height = Math.max(1, Math.round(height * scale));
+          quality = 0.74;
+          draw();
+          toBlob(quality).then(next).catch(reject);
+          return;
+        }
+        if (blob.size < minBytes && quality < 0.9) {
+          toBlob(Math.min(0.9, quality + 0.08)).then(function (higher) {
+            if (higher && higher.size <= maxBytes) resolve(higher);
+            else resolve(blob);
+          }).catch(reject);
+          return;
+        }
+        resolve(blob);
+      }).catch(reject);
+    };
+    img.onerror = function () { reject(new Error("image")); };
+    img.src = dataUrl;
+  });
+}
+
+function uploadPreviewBlob(blob, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(function () { controller.abort(); }, timeoutMs || 12000);
+  return fetch("/api/yard-preview-image", {
+    method: "POST",
+    headers: { "Content-Type": "image/jpeg" },
+    body: blob,
+    signal: controller.signal,
+  }).then(function (res) {
+    if (!res.ok) throw new Error("upload");
+    return res.json();
+  }).then(function (data) {
+    if (!data || typeof data.url !== "string" || typeof data.key !== "string" || typeof data.claim !== "string") {
+      throw new Error("upload");
+    }
+    const url = acceptedPreviewUrl(data.url);
+    if (!url) throw new Error("upload");
+    return { url: url, key: data.key, claim: data.claim };
+  }).finally(function () { clearTimeout(timer); });
+}
+
+function releasePreview(link, force) {
+  if (!link || !link.key || !link.claim) return Promise.resolve();
+  const headers = { "Content-Type": "application/json" };
+  if (force) headers["X-Aloha-Force"] = "1";
+  return fetch("/api/yard-preview-image/claim", {
+    method: "POST",
+    headers: headers,
+    body: JSON.stringify({ action: "release", key: link.key, claim: link.claim }),
+    keepalive: true,
+  }).catch(function () {});
+}
+
+function confirmPreview(link) {
+  if (!link || !link.key || !link.claim) return;
+  const body = JSON.stringify({ action: "confirm", key: link.key, claim: link.claim });
+  function attempt(left) {
+    fetch("/api/yard-preview-image/claim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: body,
+      keepalive: true,
+    }).then(function (res) {
+      if (!res.ok && left > 1) setTimeout(function () { attempt(left - 1); }, 400);
+    }).catch(function () {
+      if (left > 1) setTimeout(function () { attempt(left - 1); }, 400);
+    });
+  }
+  attempt(3);
+}
+
+if (leadHarnessRequested()) {
+  window.__alohaPreviewTest = {
+    compressPreviewJpeg: compressPreviewJpeg,
+    uploadPreviewBlob: uploadPreviewBlob,
+    confirmPreview: confirmPreview,
+    releasePreview: function (link) { return releasePreview(link, true); },
+  };
+}
+
 function PoolVisualizer() {
   const [step, setStep] = useState(0);
   const [photo, setPhoto] = useState(null);
@@ -781,6 +919,8 @@ function PoolVisualizer() {
   const yardSelectionRef = useRef("");
   const [leadFrameHeight, setLeadFrameHeight] = useState(480);
   const leadUnlockedRef = useRef(false);
+  const previewLinkRef = useRef(null);
+  const previewUploadRef = useRef(null);
   const [refPoints, setRefPoints] = useState([]);
   const [refFeetInput, setRefFeetInput] = useState("");
   const [refError, setRefError] = useState(null);
@@ -815,6 +955,60 @@ function PoolVisualizer() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category, material, installType, collection]);
+
+  function postImageUrl() {
+    const link = previewLinkRef.current;
+    const frame = document.getElementById(LEAD_FRAME_ID);
+    if (!link || !frame || !frame.contentWindow) return;
+    frame.contentWindow.postMessage({
+      channel: "aloha-yard-lead",
+      type: "image-url",
+      url: link.url,
+    }, window.location.origin);
+  }
+
+  function startPreviewUpload(dataUrl, stillCurrent) {
+    if (previewLinkRef.current && previewLinkRef.current.source === dataUrl) {
+      return Promise.resolve(previewLinkRef.current);
+    }
+    if (previewUploadRef.current && previewUploadRef.current.source === dataUrl) {
+      return previewUploadRef.current.promise;
+    }
+    const promise = compressPreviewJpeg(dataUrl).then(function (blob) {
+      return uploadPreviewBlob(blob, 12000);
+    }).then(function (link) {
+      if (!link || !stillCurrent()) {
+        if (link) releasePreview(link);
+        return null;
+      }
+      link.source = dataUrl;
+      previewLinkRef.current = link;
+      try {
+        document.body.setAttribute("data-yard-preview-image-url", link.url);
+        if (leadHarnessRequested()) document.body.setAttribute("data-yard-preview-image-claim", link.claim);
+      } catch (e) {}
+      postImageUrl();
+      return link;
+    }).catch(function () { return null; });
+    previewUploadRef.current = { source: dataUrl, promise: promise };
+    return promise;
+  }
+
+  function ensurePreviewUrl(timeoutMs) {
+    if (!generatedImage) return Promise.resolve("");
+    if (previewLinkRef.current && previewLinkRef.current.url) return Promise.resolve(previewLinkRef.current.url);
+    let timer;
+    const pending = startPreviewUpload(generatedImage, function () { return !leadUnlockedRef.current; });
+    const timed = new Promise(function (resolve) {
+      timer = setTimeout(function () { resolve(null); }, timeoutMs);
+    });
+    return Promise.race([pending, timed]).then(function (link) {
+      clearTimeout(timer);
+      if (link && link.url) return link.url;
+      if (previewLinkRef.current && previewLinkRef.current.url) return previewLinkRef.current.url;
+      return "";
+    });
+  }
 
   // Listen for the sandboxed lead-form.html frame. A submit there posts
   // back here; HubSpot's thank-you redirect stays inside that frame.
@@ -851,6 +1045,7 @@ function PoolVisualizer() {
         }
         if (!cancelled) setHsMode("embed");
         clearTimeout(timeoutId);
+        postImageUrl();
       }
       if ((data.type === "ready" || data.type === "resize") && typeof data.height === "number" && data.height > 0) {
         setLeadFrameHeight(Math.min(Math.max(Math.ceil(data.height), 240), 4000));
@@ -859,7 +1054,11 @@ function PoolVisualizer() {
         document.body.setAttribute("data-top-blocked", data.topBlocked ? "1" : "0");
         document.body.setAttribute("data-parent-blocked", data.parentBlocked ? "1" : "0");
       }
-      if (data.type === "submitted") unlockLead(data.firstName);
+      if (data.type === "submitted") {
+        const link = previewLinkRef.current;
+        unlockLead(data.firstName);
+        confirmPreview(link);
+      }
       if (data.type === "unavailable" && !cancelled) setHsMode("fallback");
     }
 
@@ -874,6 +1073,31 @@ function PoolVisualizer() {
       window.removeEventListener("message", onLeadMessage);
     };
   }, [generatedImage, previewFailed, leadSubmitted]);
+
+  // Save the preview only once a generated image is on screen. If the
+  // customer generates a different image before submitting, the previous
+  // file is deleted. A session that never submits is removed by the
+  // 48-hour cleanup. Submitting confirms the file so it is kept for 90 days.
+  useEffect(() => {
+    if (!generatedImage) return undefined;
+    const dataUrl = generatedImage;
+    let active = true;
+    startPreviewUpload(dataUrl, function () { return active && !leadUnlockedRef.current; });
+    return () => {
+      active = false;
+      if (!leadUnlockedRef.current && previewLinkRef.current && previewLinkRef.current.source === dataUrl) {
+        releasePreview(previewLinkRef.current);
+        previewLinkRef.current = null;
+      }
+    };
+  }, [generatedImage]);
+
+  useEffect(() => {
+    if (!generatedImage || step !== 2 || leadSubmitted) return undefined;
+    postImageUrl();
+    const timer = setInterval(postImageUrl, 2000);
+    return () => clearInterval(timer);
+  }, [generatedImage, step, leadSubmitted]);
 
   function selectCategory(cat) {
     setCategory(cat);
@@ -1086,12 +1310,14 @@ function PoolVisualizer() {
 
   async function sendToNetlify(fields, hubspotError) {
     const { firstname, lastname, email, phone, zip, state_estimator, product_of_interest,
-            timeframe_to_purchase, opt_in_sms, yard_preview_selection, lead_source } = fields;
+            timeframe_to_purchase, opt_in_sms, yard_preview_selection, lead_source,
+            yard_preview_image_url } = fields;
     const body = new URLSearchParams({
       "form-name": "lead-capture",
       firstname, lastname, email, phone, zip, state_estimator,
       county: leadCountyInfo ? leadCounty : "",
       product_of_interest, timeframe_to_purchase, opt_in_sms, yard_preview_selection, lead_source,
+      yard_preview_image_url: yard_preview_image_url || "",
       hubspot_error: hubspotError || "",
       "bot-field": "",
     }).toString();
@@ -1113,12 +1339,26 @@ function PoolVisualizer() {
     }
     setLeadSubmitting(true);
     const fields = leadFields();
+    let attached = "";
+    try {
+      attached = await ensurePreviewUrl(8000);
+      if (attached) fields.yard_preview_image_url = attached;
+    } catch (e) {}
+    // Further uploads are too late to ride along with this submit.
+    leadUnlockedRef.current = true;
     let delivered = false;
     try {
       await sendToNetlify(fields, "HubSpot embed did not load");
       delivered = true;
     } catch (err) {
       console.error("Lead form submission error:", err);
+    }
+    if (previewLinkRef.current) {
+      if (delivered && attached) confirmPreview(previewLinkRef.current);
+      else if (!attached) {
+        releasePreview(previewLinkRef.current);
+        previewLinkRef.current = null;
+      }
     }
     if (!delivered) setLeadDeliveryFailed(true);
     setLeadSubmitted(true);
