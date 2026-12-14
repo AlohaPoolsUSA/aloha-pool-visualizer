@@ -6,6 +6,7 @@ import { allowsMaintenance, generic, json, originAllowed, readJsonLimited, reque
 import { randomKey, toArrayBuffer } from "../lib/images.mjs";
 import { imageExists, purgeExpired } from "../lib/purge.mjs";
 import { openYardStore } from "../lib/store.mjs";
+import { clientKey, requestIp, tooManyRequests } from "../lib/rate-limit.mjs";
 import { capDecision, clearMonth, fillToCap, monthKey, nextMonthKey, readCapForHost } from "../lib/usage.mjs";
 
 const TINY_JPEG = Buffer.from(
@@ -89,6 +90,17 @@ export default async function handler(req) {
         }
         throw err;
       }
+    }
+
+    if (action === "who") {
+      const header = req.headers.get("x-nf-client-connection-ip") || "";
+      const ip = requestIp(req);
+      const limited = await tooManyRequests(store, "who", ip, 3);
+      return json(200, {
+        missing: header.trim() === "",
+        id: clientKey(ip).slice(0, 8),
+        limited,
+      });
     }
 
     if (action === "clear-usage") {
