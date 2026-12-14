@@ -2,5 +2,12 @@
   "name": "aloha-pool-visualizer",
   "version": "1.0.0",
   "private": true,
-  "description": "AI pool visualizer and estimator for Aloha Pools & Spas"
+  "description": "AI pool visualizer and estimator for Aloha Pools & Spas",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/launch-ready.test.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^10.7.0",
+    "sharp": "^0.34.5"
+  }
 }

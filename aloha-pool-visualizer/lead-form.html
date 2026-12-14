@@ -30,6 +30,7 @@
 <body>
 <div id="aloha-yard-hs-form"></div>
 <button id="harness" type="button">Simulate submit</button>
+<script src="lead-fields.js"></script>
 <script>
 (function () {
   var HUBSPOT = {
@@ -46,6 +47,7 @@
   catch (e) { params = new URLSearchParams(); }
   var selection = params.get("selection") || "";
   var leadSource = params.get("source") || "Visualizer";
+  var imageUrl = "";
   var failedPath = params.get("failed") === "1";
   var submitted = false;
 
@@ -83,11 +85,6 @@
     return value || "";
   }
 
-  function hubSpotFieldMatches(got, value) {
-    if (Array.isArray(got)) return got.filter(Boolean).join("") === value;
-    return got != null && String(got) === value;
-  }
-
   function currentHubSpotForm() {
     try {
       var forms = window.HubSpotFormsV4 && window.HubSpotFormsV4.getForms && window.HubSpotFormsV4.getForms();
@@ -102,28 +99,10 @@
   }
 
   function writeHubSpotField(form, name, value) {
-    if (!form || typeof form.setFieldValue !== "function" || !value) return Promise.resolve(false);
-    var keys = ["0-1/" + name, name];
-    var i = 0;
-    function tryKey() {
-      if (i >= keys.length) return Promise.resolve(false);
-      var key = keys[i++];
-      var candidates = [value, [value]];
-      var c = 0;
-      function tryCandidate() {
-        if (c >= candidates.length) return tryKey();
-        var candidate = candidates[c++];
-        try { form.setFieldValue(key, candidate); } catch (e) { return tryCandidate(); }
-        return new Promise(function (resolve) { setTimeout(resolve, 120); }).then(function () {
-          return form.getFieldValue(key).then(function (got) {
-            if (hubSpotFieldMatches(got, value)) return true;
-            return tryCandidate();
-          }).catch(function () { return tryCandidate(); });
-        });
-      }
-      return tryCandidate();
+    if (!window.AlohaLeadFields || typeof window.AlohaLeadFields.writeHubSpotField !== "function") {
+      return Promise.resolve(false);
     }
-    return tryKey();
+    return window.AlohaLeadFields.writeHubSpotField(form, name, value);
   }
 
   function setHubSpotHiddenInput(form, name, value) {
@@ -165,9 +144,11 @@
     return Promise.resolve()
       .then(function () { return writeHubSpotField(api, "yard_preview_selection", selection); })
       .then(function () { return writeHubSpotField(api, "lead_source", leadSource); })
+      .then(function () { return writeHubSpotField(api, "yard_preview_image_url", imageUrl); })
       .then(function () {
         setHubSpotHiddenInput(form, "yard_preview_selection", selection);
         setHubSpotHiddenInput(form, "lead_source", leadSource);
+        if (imageUrl) setHubSpotHiddenInput(form, "yard_preview_image_url", imageUrl);
         return readHidden(api);
       });
   }
@@ -264,6 +245,16 @@
   });
 
   window.addEventListener("message", function (event) {
+    if (event.origin !== window.location.origin) return;
+    var incoming = event.data;
+    if (!incoming || incoming.channel !== "aloha-yard-lead" || incoming.type !== "image-url") return;
+    if (typeof incoming.url !== "string") return;
+    if (incoming.url && (!window.AlohaLeadFields || !window.AlohaLeadFields.imageUrlAcceptable(incoming.url, window.location.host))) return;
+    imageUrl = incoming.url;
+    pushSelection(null).catch(function () {});
+  });
+
+  window.addEventListener("message", function (event) {
     var data = event.data;
     if (!data || data.type !== "hsFormCallback") return;
     if (data.id && data.id !== HUBSPOT.FORM_GUID) return;
@@ -314,10 +305,12 @@
       onFormSubmit: function ($form) {
         setHubSpotHiddenInput($form, "yard_preview_selection", selection);
         setHubSpotHiddenInput($form, "lead_source", leadSource);
+        if (imageUrl) setHubSpotHiddenInput($form, "yard_preview_image_url", imageUrl);
       },
       onBeforeFormSubmit: function ($form) {
         setHubSpotHiddenInput($form, "yard_preview_selection", selection);
         setHubSpotHiddenInput($form, "lead_source", leadSource);
+        if (imageUrl) setHubSpotHiddenInput($form, "yard_preview_image_url", imageUrl);
       },
       onFormSubmitted: function ($form, data) {
         var values = data && data.submissionValues;
