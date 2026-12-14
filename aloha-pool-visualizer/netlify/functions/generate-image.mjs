@@ -17,7 +17,7 @@ import {
   readJsonLimited,
   requestHost,
 } from "../lib/guard.mjs";
-import { requestIp, tooManyRequests } from "../lib/rate-limit.mjs";
+import { clientKey, requestIp, tooManyRequests } from "../lib/rate-limit.mjs";
 import { openYardStore } from "../lib/store.mjs";
 import { PAUSE_MESSAGE, capDecision, monthKey, readCapForHost, recordGeneration } from "../lib/usage.mjs";
 
@@ -66,7 +66,11 @@ export default async function handler(req, context) {
   const prompt = typeof payload.prompt === "string" ? payload.prompt.trim() : "";
   const mimeType = typeof payload.mimeType === "string" ? payload.mimeType.toLowerCase() : "";
   if (!prompt || prompt.length > MAX_PROMPT_CHARS) return generic(400, "prompt");
-  if (!mimeAllowed(mimeType)) return generic(400, "type");
+  if (!mimeAllowed(mimeType)) {
+    const body = { error: "Request could not be completed.", reason: "type" };
+    if (previewFailureAllowed(host)) body.mark = clientKey(requestIp(req, context)).slice(0, 8);
+    return json(400, body);
+  }
 
   const bytes = decodeBase64(payload.base64Data);
   if (!bytes || !magicMatches(mimeType, bytes)) return generic(400, "type");

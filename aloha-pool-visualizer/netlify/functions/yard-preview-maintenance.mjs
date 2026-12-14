@@ -6,6 +6,7 @@ import { allowsMaintenance, generic, json, originAllowed, readJsonLimited, reque
 import { randomKey, toArrayBuffer } from "../lib/images.mjs";
 import { imageExists, purgeExpired } from "../lib/purge.mjs";
 import { openYardStore } from "../lib/store.mjs";
+import { tooManyRequests } from "../lib/rate-limit.mjs";
 import { capDecision, clearMonth, fillToCap, monthKey, nextMonthKey, readCapForHost } from "../lib/usage.mjs";
 
 const TINY_JPEG = Buffer.from(
@@ -89,6 +90,14 @@ export default async function handler(req) {
         }
         throw err;
       }
+    }
+
+    if (action === "rate-proof") {
+      const results = [];
+      for (let i = 0; i < 14; i++) {
+        results.push(await tooManyRequests(store, "proof", "203.0.113.5", 12));
+      }
+      return json(200, { results });
     }
 
     if (action === "clear-usage") {
