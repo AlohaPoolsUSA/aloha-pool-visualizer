@@ -5,7 +5,7 @@
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.AlohaLeadFields = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  var IMAGE_FIELD = "yard_preview_image_url";
+  var IMAGE_FIELD = "yard_preview_image";
 
   function imageUrlAcceptable(url, expectedHost) {
     if (!url || typeof url !== "string") return false;
@@ -66,7 +66,7 @@
     params.set("opt_in_sms", fields.opt_in_sms || "");
     params.set("yard_preview_selection", fields.yard_preview_selection || "");
     params.set("lead_source", fields.lead_source || "");
-    params.set(IMAGE_FIELD, fields.yard_preview_image_url || "");
+    params.set(IMAGE_FIELD, fields.yard_preview_image || "");
     params.set("hubspot_error", more.hubspotError || "");
     params.set("bot-field", "");
     return params.toString();

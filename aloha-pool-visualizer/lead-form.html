@@ -144,11 +144,11 @@
     return Promise.resolve()
       .then(function () { return writeHubSpotField(api, "yard_preview_selection", selection); })
       .then(function () { return writeHubSpotField(api, "lead_source", leadSource); })
-      .then(function () { return writeHubSpotField(api, "yard_preview_image_url", imageUrl); })
+      .then(function () { return writeHubSpotField(api, "yard_preview_image", imageUrl); })
       .then(function () {
         setHubSpotHiddenInput(form, "yard_preview_selection", selection);
         setHubSpotHiddenInput(form, "lead_source", leadSource);
-        if (imageUrl) setHubSpotHiddenInput(form, "yard_preview_image_url", imageUrl);
+        if (imageUrl) setHubSpotHiddenInput(form, "yard_preview_image", imageUrl);
         return readHidden(api);
       });
   }
@@ -305,12 +305,12 @@
       onFormSubmit: function ($form) {
         setHubSpotHiddenInput($form, "yard_preview_selection", selection);
         setHubSpotHiddenInput($form, "lead_source", leadSource);
-        if (imageUrl) setHubSpotHiddenInput($form, "yard_preview_image_url", imageUrl);
+        if (imageUrl) setHubSpotHiddenInput($form, "yard_preview_image", imageUrl);
       },
       onBeforeFormSubmit: function ($form) {
         setHubSpotHiddenInput($form, "yard_preview_selection", selection);
         setHubSpotHiddenInput($form, "lead_source", leadSource);
-        if (imageUrl) setHubSpotHiddenInput($form, "yard_preview_image_url", imageUrl);
+        if (imageUrl) setHubSpotHiddenInput($form, "yard_preview_image", imageUrl);
       },
       onFormSubmitted: function ($form, data) {
         var values = data && data.submissionValues;
