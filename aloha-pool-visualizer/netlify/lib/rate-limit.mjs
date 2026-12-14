@@ -19,19 +19,12 @@ export function requestIp(req, context) {
 export async function tooManyRequests(store, bucket, ip, limit, now = Date.now()) {
   const windowStart = Math.floor(now / WINDOW_MS);
   const key = `rl/${bucket}/${clientKey(ip)}/${windowStart}`;
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const current = await store.getWithMetadata(key, { type: "json", consistency: "strong" });
-    const count = current && current.data && Number.isFinite(Number(current.data.count))
-      ? Number(current.data.count)
-      : 0;
-    if (count >= limit) return true;
-    const next = { count: count + 1 };
-    const write = current
-      ? await store.setJSON(key, next, { onlyIfMatch: current.etag })
-      : await store.setJSON(key, next, { onlyIfNew: true });
-    if (write && write.modified) return false;
-  }
-  return true;
+  const raw = await store.get(key, { type: "text", consistency: "strong" });
+  const count = raw == null || raw === "" ? 0 : Number(raw);
+  if (!Number.isFinite(count)) return false;
+  if (count >= limit) return true;
+  await store.set(key, String(count + 1));
+  return false;
 }
 
 export async function purgeOldRateWindows(store, now = Date.now()) {

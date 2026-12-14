@@ -52,6 +52,11 @@ function mockStore() {
     async delete(key) {
       objects.delete(key);
     },
+    async get(key) {
+      const entry = objects.get(key);
+      if (!entry) return null;
+      return typeof entry.value === "string" ? entry.value : null;
+    },
     async getMetadata(key) {
       const entry = objects.get(key);
       if (!entry) return null;

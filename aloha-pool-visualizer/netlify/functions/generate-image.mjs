@@ -39,6 +39,13 @@ export default async function handler(req, context) {
     if (limited) return json(429, { error: RATE_LIMIT_ERROR, reason: "limit" });
   } catch (err) {
     console.error("Rate limit check failed", err && err.name ? err.name : "Error");
+    if (previewFailureAllowed(host)) {
+      return json(500, {
+        error: "Request could not be completed.",
+        reason: "limit-check",
+        name: err && err.name ? String(err.name) : "Error",
+      });
+    }
   }
 
   const payload = parsed.value;
