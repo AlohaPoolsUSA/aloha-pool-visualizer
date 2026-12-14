@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
-// One blob per request, per IP, per minute. Listing those keys is the count.
-// A single counter key would lose updates when two requests land together.
+// One key per IP per minute. Reads use strong consistency so a fast burst
+// sees the writes it just made. A conflicting write is retried.
 const WINDOW_MS = 60 * 1000;
 
 export function clientKey(ip) {
@@ -18,17 +18,20 @@ export function requestIp(req, context) {
 
 export async function tooManyRequests(store, bucket, ip, limit, now = Date.now()) {
   const windowStart = Math.floor(now / WINDOW_MS);
-  const prefix = `rl/${bucket}/${clientKey(ip)}/${windowStart}/`;
-  let count = 0;
-  for await (const page of store.list({ prefix, paginate: true })) {
-    count += page.blobs.length;
+  const key = `rl/${bucket}/${clientKey(ip)}/${windowStart}`;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const current = await store.getWithMetadata(key, { type: "json", consistency: "strong" });
+    const count = current && current.data && Number.isFinite(Number(current.data.count))
+      ? Number(current.data.count)
+      : 0;
+    if (count >= limit) return true;
+    const next = { count: count + 1 };
+    const write = current
+      ? await store.setJSON(key, next, { onlyIfMatch: current.etag })
+      : await store.setJSON(key, next, { onlyIfNew: true });
+    if (write && write.modified) return false;
   }
-  if (count >= limit) return true;
-  await store.set(`${prefix}${crypto.randomUUID()}`, "1", {
-    metadata: { createdAt: String(now) },
-    onlyIfNew: true,
-  });
-  return false;
+  return true;
 }
 
 export async function purgeOldRateWindows(store, now = Date.now()) {

@@ -39,7 +39,15 @@ function mockStore() {
   return {
     objects,
     async set(key, value, opts) {
-      objects.set(key, { value, metadata: (opts && opts.metadata) || {} });
+      objects.set(key, { value, metadata: (opts && opts.metadata) || {}, etag: `e${objects.size + 1}` });
+    },
+    async setJSON(key, data, opts = {}) {
+      const existing = objects.get(key);
+      if (opts.onlyIfNew && existing) return { modified: false };
+      if (opts.onlyIfMatch && (!existing || existing.etag !== opts.onlyIfMatch)) return { modified: false };
+      const etag = `e${objects.size + 1}`;
+      objects.set(key, { value: JSON.stringify(data), metadata: opts.metadata || {}, etag });
+      return { modified: true, etag };
     },
     async delete(key) {
       objects.delete(key);
@@ -49,10 +57,12 @@ function mockStore() {
       if (!entry) return null;
       return { metadata: entry.metadata };
     },
-    async getWithMetadata(key) {
+    async getWithMetadata(key, options) {
       const entry = objects.get(key);
       if (!entry) return null;
-      return { data: entry.value, metadata: entry.metadata };
+      let data = entry.value;
+      if (options && options.type === "json" && typeof data === "string") data = JSON.parse(data);
+      return { data, metadata: entry.metadata, etag: entry.etag };
     },
     list({ prefix }) {
       const blobs = [...objects.keys()]
