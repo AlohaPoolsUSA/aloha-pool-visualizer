@@ -96,7 +96,7 @@ What should happen after a lead arrives is mostly NOT confirmed: contact created
 
 ## 4. Decision log
 
-- Gemini for images: `gemini-2.5-flash-image`, not a preview model name. Chosen as the fastest practical option. Image generation has no free tier. A Dec 10 estimate was about $0.04 per image. UNVERIFIED against current prices. The Google Cloud trial credit does not cover Gemini API use.
+- Gemini for images: `gemini-2.5-flash-image`, not a preview model name. Chosen as the fastest practical option. Image generation is billed. The monthly cost target is set by the owner. The Google Cloud trial credit does not cover Gemini API use.
 - API key on the server: an early prototype had the key in the browser. It moved to a Netlify function before the first version was accepted.
 - Gate at the result, not at entry: the customer tries the tool, then gives contact info to see the image.
 - A failed lead save still unlocks the image. Losing the customer to a form hiccup is worse than an unrecorded lead. The message stays honest.
@@ -107,7 +107,8 @@ What should happen after a lead arrives is mostly NOT confirmed: contact created
 - Light theme matched to alohapoolsusa.com. No em dashes in customer copy.
 - 2026-12-14: Preview images are stored in Netlify Blobs as JPEG, about 200 to 400 KB, at an unguessable URL. Saved images auto-delete after 90 days. Images that were uploaded but never tied to a submitted lead auto-delete after 24 hours. The link is passed in the hidden field `yard_preview_image_url`. A missing field does not break submit.
 - 2026-12-14: `generate-image` and the upload endpoint check origin, body size, image type, and prompt length, and use a per-IP rate limit. Errors shown to the browser are generic.
-- 2026-12-14: Successful generations are capped per US Central calendar month. The env var is `MONTHLY_GENERATION_CAP`. Unset, production allows 2,000 and previews allow 2. The cap is there so image spend can stay under a $100 per month target (2,000 times the $0.04 estimate is about $80, before hosting). Hosting cost is not calculated here.
+- 2026-12-14: Successful generations are capped per US Central calendar month. The env var is `MONTHLY_GENERATION_CAP`. Unset, production allows 2,000 and previews allow 2. The cap keeps image spend within the monthly cost target set by the owner.
+- 2026-12-14: A saved lead confirms its preview image on both the HubSpot path and the Netlify fallback path. Confirm is retried a few times and does not block or fail the lead. Unconfirmed images still expire after 24 hours.
 
 Abandoned earlier: rebuilding pricing from a price export, reading prices from the Stylish Cost Calculator plugin, joke package names, and the Tylo sauna list.
 
@@ -131,5 +132,6 @@ Abandoned earlier: rebuilding pricing from a price export, reading prices from t
 - In-browser Tailwind and Babel are fine for this prototype and are not a production build.
 - Kodiak color is not confirmed. Swim spa widths on the site are incomplete. Fiberglass options are generic tiers.
 - The monthly cap can overshoot by a few images if two requests finish at the same time. The Google Cloud quota is the backstop.
-- The in-function rate limit is exact for one request at a time. Two requests at the same moment can both be allowed. Netlify's higher platform limit can take about 10 seconds to start returning 429.
+- The per-IP limit reads `x-nf-client-connection-ip` and counts every request that passed the origin check, before the body is validated. If that header is missing, those requests share one bucket. If the count cannot be recorded, the request is rejected. Netlify's higher platform limit can take about 10 seconds to start returning 429.
+- The deploy preview cap is 2 while `MONTHLY_GENERATION_CAP` is unset. Review testing on 2026-12-14 used 1 of those 2. The preview counter can be cleared for further preview tests. That clear does not touch the production count.
 - The scheduled cleanup does not run on deploy previews. The same purge code can be run there through the preview-only maintenance function.

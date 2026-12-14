@@ -16,7 +16,7 @@ import {
 import { keyAllowed, randomKey, shouldDelete, PENDING_TTL_MS, SAVED_TTL_MS } from "../netlify/lib/images.mjs";
 import { toWebJpeg } from "../netlify/lib/jpeg.mjs";
 import { purgeExpired } from "../netlify/lib/purge.mjs";
-import { tooManyRequests } from "../netlify/lib/rate-limit.mjs";
+import { clientKey, requestIp, tooManyRequests } from "../netlify/lib/rate-limit.mjs";
 import {
   DEFAULT_MONTHLY_CAP,
   PAUSE_MESSAGE,
@@ -38,8 +38,13 @@ function mockStore() {
   const objects = new Map();
   return {
     objects,
-    async set(key, value, opts) {
-      objects.set(key, { value, metadata: (opts && opts.metadata) || {}, etag: `e${objects.size + 1}` });
+    async set(key, value, opts = {}) {
+      const existing = objects.get(key);
+      if (opts.onlyIfNew && existing) return { modified: false };
+      if (opts.onlyIfMatch && (!existing || existing.etag !== opts.onlyIfMatch)) return { modified: false };
+      const etag = `e${objects.size + 1}`;
+      objects.set(key, { value, metadata: opts.metadata || {}, etag });
+      return { modified: true, etag };
     },
     async setJSON(key, data, opts = {}) {
       const existing = objects.get(key);
@@ -198,6 +203,32 @@ test("purge deletes a 91 day image and keeps a fresh one", async () => {
   assert.equal(shouldDelete({ createdAt: String(now - DAY), status: "saved" }, now), false);
 });
 
+test("client IP comes only from x-nf-client-connection-ip", () => {
+  const req = {
+    headers: {
+      get(name) {
+        const values = {
+          "x-nf-client-connection-ip": "203.0.113.10",
+          "x-forwarded-for": "198.51.100.8, 203.0.113.10",
+        };
+        return values[name] || null;
+      },
+    },
+  };
+  assert.equal(requestIp(req), "203.0.113.10");
+  assert.equal(requestIp({ headers: { get() { return ""; } } }), "missing");
+  assert.equal(requestIp({ headers: { get() { return null; } } }), "missing");
+});
+
+test("a bad stored count fails closed", async () => {
+  const store = mockStore();
+  const now = Date.now();
+  const ip = "203.0.113.5";
+  await store.set(`rl/generate/${clientKey(ip)}/${Math.floor(now / 60000)}`, "nope");
+  const limited = await tooManyRequests(store, "generate", ip, 12, now);
+  assert.equal(limited, true);
+});
+
 test("per-IP rate limit blocks the 13th request in the same minute", async () => {
   const store = mockStore();
   const now = Date.now();
@@ -275,6 +306,30 @@ test("HubSpot image field can be missing without throwing, and the fallback stil
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.ok(html.includes(PAUSE_MESSAGE));
   assert.ok(html.includes('name="yard_preview_image_url"'));
+  const submitStart = html.indexOf("async function submitLead");
+  const submitEnd = html.indexOf("function toggleFeature");
+  const submit = html.slice(submitStart, submitEnd);
+  assert.ok(submit.includes("if (delivered) confirmPreviewImage"));
   const form = fs.readFileSync(path.join(root, "lead-form.html"), "utf8");
   assert.ok(form.includes("yard_preview_image_url"));
+
+  let calls = 0;
+  const saved = await leadFields.confirmImageWithRetry("abc", async () => {
+    calls += 1;
+    if (calls < 3) return { ok: false, json: async () => ({ ok: false }) };
+    return { ok: true, json: async () => ({ ok: true }) };
+  }, [0, 0, 0]);
+  assert.equal(saved, true);
+  assert.equal(calls, 3);
+  let once = 0;
+  const first = await leadFields.confirmImageWithRetry("abc", async () => {
+    once += 1;
+    return { ok: true, json: async () => ({ ok: true }) };
+  }, [0, 0, 0]);
+  assert.equal(first, true);
+  assert.equal(once, 1);
+  const skipped = await leadFields.confirmImageWithRetry("", async () => {
+    throw new Error("should not post");
+  });
+  assert.equal(skipped, false);
 });

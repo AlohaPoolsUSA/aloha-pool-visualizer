@@ -72,10 +72,55 @@
     return params.toString();
   }
 
+  // Retries a saved-image confirm. Callers must not await this from the
+  // lead submit path. A failure here never rejects the lead.
+  function confirmImageWithRetry(key, post, waits) {
+    if (!key || typeof post !== "function") return Promise.resolve(false);
+    var gaps = waits || [0, 500, 1500];
+    function once(i) {
+      var settled = false;
+      return new Promise(function (resolve) {
+        var timer = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          resolve({ timedOut: true });
+        }, 8000);
+        Promise.resolve()
+          .then(function () { return post({ action: "confirm", key: key }); })
+          .then(function (res) {
+            if (!res || typeof res.json !== "function") return { res: res, data: null };
+            return res.json().catch(function () { return null; }).then(function (data) {
+              return { res: res, data: data };
+            });
+          })
+          .then(function (result) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(result || { res: null, data: null });
+          })
+          .catch(function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve({ failed: true });
+          });
+      }).then(function (result) {
+        var saved = result && result.res && result.res.ok && result.data && result.data.ok === true;
+        if (saved || i + 1 >= gaps.length) return saved;
+        return new Promise(function (resolve) {
+          setTimeout(resolve, gaps[i + 1]);
+        }).then(function () { return once(i + 1); });
+      });
+    }
+    return once(0).catch(function () { return false; });
+  }
+
   return {
     IMAGE_FIELD: IMAGE_FIELD,
     imageUrlAcceptable: imageUrlAcceptable,
     writeHubSpotField: writeHubSpotField,
     fallbackBody: fallbackBody,
+    confirmImageWithRetry: confirmImageWithRetry,
   };
 });

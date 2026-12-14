@@ -8,23 +8,37 @@ export function clientKey(ip) {
   return createHash("sha256").update(String(ip || "unknown")).digest("hex").slice(0, 20);
 }
 
-export function requestIp(req, context) {
-  if (context && context.ip) return String(context.ip);
-  const header = req.headers.get("x-nf-client-connection-ip")
-    || req.headers.get("x-forwarded-for")
-    || "";
-  return header.split(",")[0].trim() || "unknown";
+// Netlify sets x-nf-client-connection-ip to the visitor address. context.ip and
+// x-forwarded-for can change between requests from the same visitor, which
+// would give each request its own bucket and never trip the limit.
+export function requestIp(req) {
+  const header = req && req.headers && typeof req.headers.get === "function"
+    ? req.headers.get("x-nf-client-connection-ip")
+    : "";
+  const ip = String(header || "").split(",")[0].trim();
+  return ip || "missing";
 }
 
 export async function tooManyRequests(store, bucket, ip, limit, now = Date.now()) {
   const windowStart = Math.floor(now / WINDOW_MS);
-  const key = `rl/${bucket}/${clientKey(ip)}/${windowStart}`;
-  const raw = await store.get(key, { type: "text", consistency: "strong" });
-  const count = raw == null || raw === "" ? 0 : Number(raw);
-  if (!Number.isFinite(count)) return false;
-  if (count >= limit) return true;
-  await store.set(key, String(count + 1));
-  return false;
+  const key = `rl/${bucket}/${clientKey(ip || "missing")}/${windowStart}`;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const current = await store.getWithMetadata(key, { type: "text", consistency: "strong" });
+    const raw = current == null || current.data == null ? "" : String(current.data);
+    const count = raw === "" ? 0 : Number(raw);
+    if (!Number.isFinite(count) || count >= limit) return true;
+    const next = String(count + 1);
+    let write;
+    if (current == null) {
+      write = await store.set(key, next, { onlyIfNew: true });
+    } else if (current.etag) {
+      write = await store.set(key, next, { onlyIfMatch: current.etag });
+    } else {
+      return true;
+    }
+    if (write && write.modified) return false;
+  }
+  return true;
 }
 
 export async function purgeOldRateWindows(store, now = Date.now()) {

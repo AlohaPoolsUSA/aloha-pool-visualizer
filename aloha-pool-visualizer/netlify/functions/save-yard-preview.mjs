@@ -25,15 +25,19 @@ export default async function handler(req, context) {
   if (!originAllowed(req.headers.get("origin"))) return generic(403, "origin");
 
   const host = requestHost(req);
-  const parsed = await readJsonLimited(req);
-  if (!parsed.ok) return generic(parsed.reason === "size" ? 413 : 400, parsed.reason);
 
+  // Count every request that passed the origin check, before the body is
+  // validated. A store failure rejects the request instead of letting it through.
   try {
-    const limited = await tooManyRequests(openYardStore(host), "save", requestIp(req, context), 10);
+    const limited = await tooManyRequests(openYardStore(host), "save", requestIp(req), 10);
     if (limited) return json(429, { error: RATE_LIMIT_ERROR, reason: "limit" });
   } catch (err) {
     console.error("Rate limit check failed", err && err.name ? err.name : "Error");
+    return json(429, { error: RATE_LIMIT_ERROR, reason: "limit" });
   }
+
+  const parsed = await readJsonLimited(req);
+  if (!parsed.ok) return generic(parsed.reason === "size" ? 413 : 400, parsed.reason);
 
   const payload = parsed.value;
   const store = openYardStore(host);

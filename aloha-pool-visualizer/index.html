@@ -766,15 +766,14 @@ function uploadPreviewImage(dataUrl) {
 }
 
 function confirmPreviewImage(key) {
-  if (!key) return;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
-  fetch("/.netlify/functions/save-yard-preview", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "confirm", key }),
-    signal: controller.signal,
-  }).catch(() => {}).finally(() => clearTimeout(timer));
+  if (!key || !window.AlohaLeadFields || typeof window.AlohaLeadFields.confirmImageWithRetry !== "function") return;
+  window.AlohaLeadFields.confirmImageWithRetry(key, function (body) {
+    return fetch("/.netlify/functions/save-yard-preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }).catch(function () { return false; });
 }
 
 function leadFormUrl(selection, failed) {
@@ -1233,7 +1232,10 @@ function PoolVisualizer() {
           previewUploadRef.current,
           new Promise((resolve) => setTimeout(() => resolve(null), 8000)),
         ]);
-        if (uploaded && uploaded.url) imageUrl = uploaded.url;
+        if (uploaded && uploaded.url) {
+          imageUrl = uploaded.url;
+          if (uploaded.key) previewImageKeyRef.current = uploaded.key;
+        }
       } catch (e) {
         imageUrl = "";
       }
@@ -1246,6 +1248,7 @@ function PoolVisualizer() {
     } catch (err) {
       console.error("Lead form submission error:", err);
     }
+    if (delivered) confirmPreviewImage(previewImageKeyRef.current);
     if (!delivered) setLeadDeliveryFailed(true);
     setLeadSubmitted(true);
     setLeadSubmitting(false);
