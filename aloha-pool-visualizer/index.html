@@ -177,10 +177,12 @@
   <input type="text" name="timeframe_to_purchase" />
   <input type="text" name="opt_in_sms" />
   <input type="text" name="yard_preview_selection" />
+  <input type="text" name="yard_preview_image_url" />
   <input type="text" name="lead_source" />
   <input type="text" name="hubspot_error" />
   <input type="text" name="bot-field" />
 </form>
+<script src="lead-fields.js"></script>
 <script type="text/babel" data-presets="react">
 const { useState, useRef, useEffect } = React;
 
@@ -672,6 +674,8 @@ const LEAD_FRAME_TIMEOUT_MS = 8000;
 const LEAD_SOURCE = "Visualizer";
 const PREVIEW_FAILED_NOTE = " | PREVIEW FAILED, send design";
 const PREVIEW_BUSY_MESSAGE = "Our preview tool is busy right now, a team member will send your design shortly.";
+// Keep this sentence identical to PAUSE_MESSAGE in netlify/lib/usage.mjs.
+const PREVIEW_PAUSE_MESSAGE = "Our design preview is taking a short break. Please contact us and a specialist will help you.";
 
 function simulatePreviewFailureRequested() {
   try {
@@ -697,6 +701,80 @@ function leadHarnessRequested() {
   } catch (e) {
     return false;
   }
+}
+
+function dataUrlParts(dataUrl) {
+  const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl || "");
+  if (!match) return null;
+  return { mimeType: match[1], base64Data: match[2] };
+}
+
+// Shrink the preview before upload so a large Gemini image stays under the
+// server body cap. The server still recompresses to a web JPEG.
+function compressDataUrlForUpload(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    img.onload = () => {
+      const maxDim = 1600;
+      let width = img.width;
+      let height = img.height;
+      if (width > maxDim || height > maxDim) {
+        const ratio = Math.min(maxDim / width, maxDim / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      let quality = 0.85;
+      let out = canvas.toDataURL("image/jpeg", quality);
+      const maxChars = 1800000;
+      while (out.length > maxChars && quality > 0.5) {
+        quality = Math.round((quality - 0.1) * 100) / 100;
+        out = canvas.toDataURL("image/jpeg", quality);
+      }
+      resolve(out);
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function uploadPreviewImage(dataUrl) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  return compressDataUrlForUpload(dataUrl).then((prepared) => {
+    const parts = dataUrlParts(prepared);
+    if (!parts) return null;
+    return fetch("/.netlify/functions/save-yard-preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(parts),
+      signal: controller.signal,
+    }).then((res) => (res.ok ? res.json() : null)).then((data) => {
+      if (!data || !data.url || !data.key) return null;
+      if (!window.AlohaLeadFields || !window.AlohaLeadFields.imageUrlAcceptable(data.url, window.location.host)) return null;
+      return data;
+    });
+  }).catch(() => null).finally(() => clearTimeout(timer));
+}
+
+function confirmPreviewImage(key) {
+  if (!key) return;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  fetch("/.netlify/functions/save-yard-preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "confirm", key }),
+    signal: controller.signal,
+  }).catch(() => {}).finally(() => clearTimeout(timer));
 }
 
 function leadFormUrl(selection, failed) {
@@ -761,6 +839,10 @@ function PoolVisualizer() {
   const [features, setFeatures] = useState([]);
   const [processing, setProcessing] = useState(false);
   const [generatedImage, setGeneratedImage] = useState(null);
+  const [previewPauseMessage, setPreviewPauseMessage] = useState("");
+  const [previewImageUrl, setPreviewImageUrl] = useState("");
+  const previewImageKeyRef = useRef("");
+  const previewUploadRef = useRef(null);
   const [previewFailed, setPreviewFailed] = useState(false); // generation failed; still collect the lead
   const [previewRetryUsed, setPreviewRetryUsed] = useState(false); // one manual try, then stay on the fallback
   const [previewRetrying, setPreviewRetrying] = useState(false);
@@ -831,6 +913,7 @@ function PoolVisualizer() {
       if (firstName) setLeadFirst(String(firstName).trim());
       setLeadDeliveryFailed(false);
       setLeadSubmitted(true);
+      confirmPreviewImage(previewImageKeyRef.current);
     }
 
     function onLeadMessage(event) {
@@ -874,6 +957,42 @@ function PoolVisualizer() {
       window.removeEventListener("message", onLeadMessage);
     };
   }, [generatedImage, previewFailed, leadSubmitted]);
+
+  // Upload only after a preview exists, while the customer fills the form.
+  // If this fails or is still running at submit time, the lead goes out
+  // without the image link.
+  useEffect(() => {
+    if (!generatedImage) {
+      previewUploadRef.current = null;
+      return undefined;
+    }
+    let cancelled = false;
+    setPreviewImageUrl("");
+    previewImageKeyRef.current = "";
+    const job = uploadPreviewImage(generatedImage);
+    previewUploadRef.current = job;
+    job.then((result) => {
+      if (cancelled || !result) return;
+      previewImageKeyRef.current = result.key;
+      setPreviewImageUrl(result.url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [generatedImage]);
+
+  useEffect(() => {
+    document.body.setAttribute("data-preview-image-url", previewImageUrl || "");
+    if (!previewImageUrl) return undefined;
+    const frame = document.getElementById(LEAD_FRAME_ID);
+    if (!frame || !frame.contentWindow) return undefined;
+    frame.contentWindow.postMessage({
+      channel: "aloha-yard-lead",
+      type: "image-url",
+      url: previewImageUrl,
+    }, window.location.origin);
+    return undefined;
+  }, [previewImageUrl, hsMode]);
 
   function selectCategory(cat) {
     setCategory(cat);
@@ -1066,7 +1185,7 @@ function PoolVisualizer() {
     return raw.trim();
   }
 
-  function leadFields() {
+  function leadFields(imageUrl) {
     const fields = {
       firstname: leadFirst.trim(),
       lastname: leadLast.trim(),
@@ -1078,6 +1197,7 @@ function PoolVisualizer() {
       timeframe_to_purchase: leadTimeframe,
       opt_in_sms: leadSmsOptIn ? "true" : "false",
       yard_preview_selection: yardPreviewSelection() + (previewFailed ? PREVIEW_FAILED_NOTE : ""),
+      yard_preview_image_url: imageUrl || "",
       lead_source: LEAD_SOURCE,
     };
     if (leadCountyInfo) fields[leadCountyInfo.field] = leadCounty;
@@ -1085,16 +1205,10 @@ function PoolVisualizer() {
   }
 
   async function sendToNetlify(fields, hubspotError) {
-    const { firstname, lastname, email, phone, zip, state_estimator, product_of_interest,
-            timeframe_to_purchase, opt_in_sms, yard_preview_selection, lead_source } = fields;
-    const body = new URLSearchParams({
-      "form-name": "lead-capture",
-      firstname, lastname, email, phone, zip, state_estimator,
+    const body = window.AlohaLeadFields.fallbackBody(fields, {
       county: leadCountyInfo ? leadCounty : "",
-      product_of_interest, timeframe_to_purchase, opt_in_sms, yard_preview_selection, lead_source,
-      hubspot_error: hubspotError || "",
-      "bot-field": "",
-    }).toString();
+      hubspotError: hubspotError || "",
+    });
     const res = await fetch("/", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -1112,7 +1226,19 @@ function PoolVisualizer() {
       return;
     }
     setLeadSubmitting(true);
-    const fields = leadFields();
+    let imageUrl = previewImageUrl;
+    if (!imageUrl && previewUploadRef.current) {
+      try {
+        const uploaded = await Promise.race([
+          previewUploadRef.current,
+          new Promise((resolve) => setTimeout(() => resolve(null), 8000)),
+        ]);
+        if (uploaded && uploaded.url) imageUrl = uploaded.url;
+      } catch (e) {
+        imageUrl = "";
+      }
+    }
+    const fields = leadFields(imageUrl);
     let delivered = false;
     try {
       await sendToNetlify(fields, "HubSpot embed did not load");
@@ -1350,6 +1476,9 @@ function smoothClosedPathData(points) {
       setPreviewRetryUsed(false);
     }
     setGeneratedImage(null);
+    setPreviewPauseMessage("");
+    setPreviewImageUrl("");
+    previewImageKeyRef.current = "";
 
     try {
       const sourcePhoto = photo;
@@ -1473,18 +1602,26 @@ Match the existing lighting, camera angle, and perspective of the original photo
         throw parseErr;
       }
 
+      if (data && data.paused) {
+        const paused = new Error("preview-paused");
+        paused.paused = true;
+        throw paused;
+      }
+
       if (!res.ok || !data.image) {
-        console.error("generate-image did not return an image:", res.status, data);
+        console.error("generate-image did not return an image:", res.status);
         throw new Error("preview-unavailable");
       }
 
       setGeneratedImage(data.image);
       setPreviewFailed(false);
+      setPreviewPauseMessage("");
       setPreviewRetryUsed(false);
     } catch (err) {
-      console.error("Preview generation failed:", err);
+      console.error("Preview generation failed:", err && err.paused ? "paused" : "unavailable");
       setGeneratedImage(null);
       setPreviewFailed(true);
+      setPreviewPauseMessage(err && err.paused ? PREVIEW_PAUSE_MESSAGE : "");
       if (isRetry) setPreviewRetryUsed(true);
     }
 
@@ -1834,9 +1971,9 @@ Match the existing lighting, camera angle, and perspective of the original photo
                 {previewFailed && !generatedImage ? (
                   <div className="p-6">
                     <p className="text-sm font-medium leading-relaxed" style={{ color: "var(--foam)" }}>
-                      {leadSubmitted ? "A team member will follow up with your design." : PREVIEW_BUSY_MESSAGE}
+                      {leadSubmitted ? "A team member will follow up with your design." : (previewPauseMessage || PREVIEW_BUSY_MESSAGE)}
                     </p>
-                    {!leadSubmitted && !previewRetryUsed && (
+                    {!leadSubmitted && !previewRetryUsed && !previewPauseMessage && (
                       <button
                         type="button"
                         onClick={() => generatePreview(true)}
@@ -1882,7 +2019,9 @@ Match the existing lighting, camera angle, and perspective of the original photo
                 <div className="pv-card rounded-xl p-4">
                   <p className="pv-title text-lg mb-1">{previewFailed && !generatedImage ? "Get your design" : "See your result"}</p>
                   <p className="text-xs mb-3" style={{ color: "rgba(30,51,80,0.7)" }}>
-                    {previewFailed && !generatedImage
+                    {previewPauseMessage
+                      ? previewPauseMessage
+                      : previewFailed && !generatedImage
                       ? "Enter your info and a team member will follow up with your design."
                       : hsMode === "fallback"
                       ? "We couldn't reach the secure form. Enter your info here and we'll still unlock your preview."

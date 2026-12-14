@@ -4,7 +4,13 @@
 
 [functions]
   node_bundler = "esbuild"
+  # sharp and the blobs client must stay external so Netlify can inject
+  # the blob credentials and the native image library.
+  external_node_modules = ["@netlify/blobs", "sharp"]
 
-# Long-running AI image calls need more time than Netlify's default limit.
+# Image calls and JPEG compression need more time than the default limit.
 [functions."generate-image"]
+  timeout = 26
+
+[functions."save-yard-preview"]
   timeout = 26

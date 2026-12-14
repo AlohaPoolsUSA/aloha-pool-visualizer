@@ -4,9 +4,9 @@ AI-powered backyard pool visualizer and price estimator, built for Aloha Pools &
 
 ## What's in this project
 
-- `index.html` — the whole frontend app (photo upload, catalog, pricing, AI preview)
-- `netlify/functions/generate-image.js` — a backend function that calls the Gemini API. This is what keeps the API key secret from anyone visiting the site.
-- `netlify.toml` — tells Netlify how to build and run this project
+- `index.html`: the whole frontend app (photo upload, catalog, pricing, AI preview)
+- `netlify/functions/generate-image.mjs`: a backend function that calls the Gemini API. This is what keeps the API key secret from anyone visiting the site.
+- `netlify.toml`: tells Netlify how to build and run this project
 
 ## Editing the catalog
 
