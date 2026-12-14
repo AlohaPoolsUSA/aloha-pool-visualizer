@@ -30,6 +30,7 @@
 <body>
 <div id="aloha-yard-hs-form"></div>
 <button id="harness" type="button">Simulate submit</button>
+<script src="yard-preview-field.js"></script>
 <script>
 (function () {
   var HUBSPOT = {
@@ -48,6 +49,16 @@
   var leadSource = params.get("source") || "Visualizer";
   var failedPath = params.get("failed") === "1";
   var submitted = false;
+  var imageUrl = "";
+  var imageWriteAttempts = 0;
+  var imageFieldMissing = false;
+  var hsChain = Promise.resolve();
+
+  function enqueue(task) {
+    var run = hsChain.then(function () { return task(); }, function () { return task(); });
+    hsChain = run.then(function () { return null; }, function () { return null; });
+    return run;
+  }
 
   function harnessHostAllowed(host) {
     if (host === "localhost" || host === "127.0.0.1") return true;
@@ -161,15 +172,49 @@
   }
 
   function pushSelection(form) {
-    var api = v4Form(form);
-    return Promise.resolve()
-      .then(function () { return writeHubSpotField(api, "yard_preview_selection", selection); })
-      .then(function () { return writeHubSpotField(api, "lead_source", leadSource); })
-      .then(function () {
-        setHubSpotHiddenInput(form, "yard_preview_selection", selection);
-        setHubSpotHiddenInput(form, "lead_source", leadSource);
-        return readHidden(api);
+    return enqueue(function () {
+      var api = v4Form(form);
+      return Promise.resolve()
+        .then(function () { return writeHubSpotField(api, "yard_preview_selection", selection); })
+        .then(function () { return writeHubSpotField(api, "lead_source", leadSource); })
+        .then(function () {
+          setHubSpotHiddenInput(form, "yard_preview_selection", selection);
+          setHubSpotHiddenInput(form, "lead_source", leadSource);
+          if (imageUrl) setHubSpotHiddenInput(form, "yard_preview_image_url", imageUrl);
+          return readHidden(api);
+        });
+    });
+  }
+
+  function applyImageUrl(form) {
+    var api = window.AlohaYardPreviewField;
+    if (!api || !imageUrl || imageFieldMissing) return Promise.resolve(false);
+    return enqueue(function () {
+      var target = v4Form(form);
+      if (!target || typeof target.setFieldValue !== "function") return false;
+      if (imageWriteAttempts >= 2) {
+        imageFieldMissing = true;
+        document.documentElement.setAttribute("data-yard-preview-image-field", "missing");
+        return false;
+      }
+      imageWriteAttempts += 1;
+      return api.writeField(target, api.IMAGE_FIELD, imageUrl).then(function (ok) {
+        if (ok) {
+          imageWriteAttempts = 0;
+          document.documentElement.setAttribute("data-yard-preview-image-field", "set");
+        } else if (imageWriteAttempts >= 2) {
+          imageFieldMissing = true;
+          document.documentElement.setAttribute("data-yard-preview-image-field", "missing");
+        }
+        return ok;
+      }).catch(function () {
+        if (imageWriteAttempts >= 2) {
+          imageFieldMissing = true;
+          document.documentElement.setAttribute("data-yard-preview-image-field", "missing");
+        }
+        return false;
       });
+    });
   }
 
   function readHidden(api) {
@@ -210,6 +255,7 @@
       leadSource: fields.leadSource,
       height: Math.ceil(document.documentElement.scrollHeight)
     });
+    applyImageUrl(null);
   }
 
   function announceSubmitted(firstName) {
@@ -264,6 +310,23 @@
   });
 
   window.addEventListener("message", function (event) {
+    if (event.origin !== window.location.origin) return;
+    if (event.source !== window.parent) return;
+    var data = event.data;
+    if (!data || data.channel !== "aloha-yard-lead" || data.type !== "image-url") return;
+    var api = window.AlohaYardPreviewField;
+    if (!api || !api.isPreviewImageUrl(data.url, window.location.href)) return;
+    if (imageUrl !== data.url) {
+      imageUrl = data.url;
+      imageWriteAttempts = 0;
+      imageFieldMissing = false;
+    }
+    document.documentElement.setAttribute("data-yard-preview-image-url", imageUrl);
+    applyImageUrl(null);
+    notify({ type: "image-url-ack" });
+  });
+
+  window.addEventListener("message", function (event) {
     var data = event.data;
     if (!data || data.type !== "hsFormCallback") return;
     if (data.id && data.id !== HUBSPOT.FORM_GUID) return;
@@ -314,10 +377,14 @@
       onFormSubmit: function ($form) {
         setHubSpotHiddenInput($form, "yard_preview_selection", selection);
         setHubSpotHiddenInput($form, "lead_source", leadSource);
+        if (imageUrl) setHubSpotHiddenInput($form, "yard_preview_image_url", imageUrl);
+        applyImageUrl($form);
       },
       onBeforeFormSubmit: function ($form) {
         setHubSpotHiddenInput($form, "yard_preview_selection", selection);
         setHubSpotHiddenInput($form, "lead_source", leadSource);
+        if (imageUrl) setHubSpotHiddenInput($form, "yard_preview_image_url", imageUrl);
+        applyImageUrl($form);
       },
       onFormSubmitted: function ($form, data) {
         var values = data && data.submissionValues;
