@@ -10,8 +10,6 @@ import {
   magicMatches,
   mimeAllowed,
   originAllowed,
-  allowsMaintenance,
-  isProductionStore,
 } from "../netlify/lib/guard.mjs";
 import { keyAllowed, randomKey, shouldDelete, PENDING_TTL_MS, SAVED_TTL_MS } from "../netlify/lib/images.mjs";
 import { toWebJpeg } from "../netlify/lib/jpeg.mjs";
@@ -98,20 +96,6 @@ test("allowed origins include the app, the WordPress site, and this site's previ
   assert.equal(originAllowed("https://notalohapoolsusa.netlify.app"), false);
   assert.equal(originAllowed(""), false);
   assert.equal(originAllowed(null), false);
-});
-
-test("maintenance stays off the production host", () => {
-  const previous = process.env.CONTEXT;
-  delete process.env.CONTEXT;
-  assert.equal(isProductionStore("alohapoolsusa.netlify.app"), true);
-  assert.equal(allowsMaintenance("alohapoolsusa.netlify.app"), false);
-  assert.equal(allowsMaintenance("deploy-preview-4--alohapoolsusa.netlify.app"), true);
-  process.env.CONTEXT = "production";
-  assert.equal(allowsMaintenance("deploy-preview-4--alohapoolsusa.netlify.app"), false);
-  process.env.CONTEXT = "deploy-preview";
-  assert.equal(isProductionStore("deploy-preview-4--alohapoolsusa.netlify.app"), false);
-  if (previous == null) delete process.env.CONTEXT;
-  else process.env.CONTEXT = previous;
 });
 
 test("image bytes must match an allowed type", () => {

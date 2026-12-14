@@ -31,7 +31,6 @@ How it fits on the site:
 - Image generation: `POST /.netlify/functions/generate-image` calls Gemini `gemini-2.5-flash-image` (`generateContent`, response modalities text and image). The key is the Netlify env var `GEMINI_API_KEY`. It is not in the repo and not in the browser.
 - Preview images: `POST /.netlify/functions/save-yard-preview` stores a JPEG in Netlify Blobs. `GET /yard-preview/<key>.jpg` serves one object. There is no list URL.
 - Cleanup: `purge-yard-previews` is a scheduled function at 15 minutes past every hour, UTC. Scheduled functions run on published deploys only.
-- Preview checks: `POST /.netlify/functions/yard-preview-maintenance` is refused on production. It seeds test blobs and reads the generation cap. It does not call Gemini and it does not submit a lead.
 - Blob store: production uses the site-wide store `yard-previews`, so a saved image survives the next production deploy. Deploy previews, branch deploys, and local dev use the deploy-scoped store, so a preview test cannot read or delete production images or the production generation count.
 - Env vars that functions can read are set in the Netlify UI or CLI, with the Functions scope. Values in `netlify.toml` are not available to functions.
 - Allowed browser origins for `generate-image` and `save-yard-preview`:
@@ -133,5 +132,5 @@ Abandoned earlier: rebuilding pricing from a price export, reading prices from t
 - Kodiak color is not confirmed. Swim spa widths on the site are incomplete. Fiberglass options are generic tiers.
 - The monthly cap can overshoot by a few images if two requests finish at the same time. The Google Cloud quota is the backstop.
 - The per-IP limit reads `x-nf-client-connection-ip` and counts every request that passed the origin check, before the body is validated. If that header is missing, those requests share one bucket. If the count cannot be recorded, the request is rejected. Netlify's higher platform limit can take about 10 seconds to start returning 429.
-- The deploy preview cap is 2 while `MONTHLY_GENERATION_CAP` is unset. Review testing on 2026-12-14 used 1 of those 2. The preview counter can be cleared for further preview tests. That clear does not touch the production count.
-- The scheduled cleanup does not run on deploy previews. The same purge code can be run there through the preview-only maintenance function.
+- The deploy preview cap is 2 while `MONTHLY_GENERATION_CAP` is unset. Review testing on 2026-12-14 used 1 of those 2.
+- The scheduled cleanup does not run on deploy previews.
