@@ -255,17 +255,17 @@ test("HubSpot image field can be missing without throwing, and the fallback stil
 
   const missing = {
     setFieldValue(key) {
-      if (String(key).includes("yard_preview_image_url")) throw new Error("unknown field");
+      if (String(key).includes("yard_preview_image")) throw new Error("unknown field");
       this.values = this.values || {};
       this.values[key] = arguments[1];
     },
     getFieldValue(key) {
-      if (String(key).includes("yard_preview_image_url")) return Promise.reject(new Error("unknown field"));
+      if (String(key).includes("yard_preview_image")) return Promise.reject(new Error("unknown field"));
       const values = this.values || {};
       return Promise.resolve(values[key] || "");
     },
   };
-  const wroteImage = await leadFields.writeHubSpotField(missing, "yard_preview_image_url", url);
+  const wroteImage = await leadFields.writeHubSpotField(missing, "yard_preview_image", url);
   assert.equal(wroteImage, false);
   const wroteSelection = await leadFields.writeHubSpotField(missing, "yard_preview_selection", "Hot Tub: test");
   assert.equal(wroteSelection, true);
@@ -281,24 +281,24 @@ test("HubSpot image field can be missing without throwing, and the fallback stil
     timeframe_to_purchase: "I'm ready to buy now!",
     opt_in_sms: "false",
     yard_preview_selection: "Hot Tub: test",
-    yard_preview_image_url: url,
+    yard_preview_image: url,
     lead_source: "Visualizer",
   }, { county: "Obion", hubspotError: "" });
   const params = new URLSearchParams(body);
-  assert.equal(params.get("yard_preview_image_url"), url);
+  assert.equal(params.get("yard_preview_image"), url);
   assert.equal(params.get("form-name"), "lead-capture");
   const empty = leadFields.fallbackBody({ yard_preview_selection: "Pool" }, {});
-  assert.equal(new URLSearchParams(empty).get("yard_preview_image_url"), "");
+  assert.equal(new URLSearchParams(empty).get("yard_preview_image"), "");
 
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.ok(html.includes(PAUSE_MESSAGE));
-  assert.ok(html.includes('name="yard_preview_image_url"'));
+  assert.ok(html.includes('name="yard_preview_image"'));
   const submitStart = html.indexOf("async function submitLead");
   const submitEnd = html.indexOf("function toggleFeature");
   const submit = html.slice(submitStart, submitEnd);
   assert.ok(submit.includes("if (delivered) confirmPreviewImage"));
   const form = fs.readFileSync(path.join(root, "lead-form.html"), "utf8");
-  assert.ok(form.includes("yard_preview_image_url"));
+  assert.ok(form.includes("yard_preview_image"));
 
   let calls = 0;
   const saved = await leadFields.confirmImageWithRetry("abc", async () => {

@@ -177,7 +177,7 @@
   <input type="text" name="timeframe_to_purchase" />
   <input type="text" name="opt_in_sms" />
   <input type="text" name="yard_preview_selection" />
-  <input type="text" name="yard_preview_image_url" />
+  <input type="text" name="yard_preview_image" />
   <input type="text" name="lead_source" />
   <input type="text" name="hubspot_error" />
   <input type="text" name="bot-field" />
@@ -1196,7 +1196,7 @@ function PoolVisualizer() {
       timeframe_to_purchase: leadTimeframe,
       opt_in_sms: leadSmsOptIn ? "true" : "false",
       yard_preview_selection: yardPreviewSelection() + (previewFailed ? PREVIEW_FAILED_NOTE : ""),
-      yard_preview_image_url: imageUrl || "",
+      yard_preview_image: imageUrl || "",
       lead_source: LEAD_SOURCE,
     };
     if (leadCountyInfo) fields[leadCountyInfo.field] = leadCounty;
