@@ -16,6 +16,7 @@ import {
 import { keyAllowed, randomKey, shouldDelete, PENDING_TTL_MS, SAVED_TTL_MS } from "../netlify/lib/images.mjs";
 import { toWebJpeg } from "../netlify/lib/jpeg.mjs";
 import { purgeExpired } from "../netlify/lib/purge.mjs";
+import { tooManyRequests } from "../netlify/lib/rate-limit.mjs";
 import {
   DEFAULT_MONTHLY_CAP,
   PAUSE_MESSAGE,
@@ -180,6 +181,16 @@ test("purge deletes a 91 day image and keeps a fresh one", async () => {
   assert.equal(result.kept, 1);
   assert.equal(shouldDelete({ createdAt: String(now - SAVED_TTL_MS), status: "saved" }, now), true);
   assert.equal(shouldDelete({ createdAt: String(now - DAY), status: "saved" }, now), false);
+});
+
+test("per-IP rate limit blocks the 13th request in the same minute", async () => {
+  const store = mockStore();
+  const now = Date.now();
+  for (let i = 0; i < 12; i++) {
+    assert.equal(await tooManyRequests(store, "generate", "203.0.113.5", 12, now), false);
+  }
+  assert.equal(await tooManyRequests(store, "generate", "203.0.113.5", 12, now), true);
+  assert.equal(await tooManyRequests(store, "generate", "203.0.113.9", 12, now), false);
 });
 
 test("image keys are unguessable and fixed length", () => {

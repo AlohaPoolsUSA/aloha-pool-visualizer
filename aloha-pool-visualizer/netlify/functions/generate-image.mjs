@@ -13,9 +13,11 @@ import {
   mimeAllowed,
   originAllowed,
   previewFailureAllowed,
+  RATE_LIMIT_ERROR,
   readJsonLimited,
   requestHost,
 } from "../lib/guard.mjs";
+import { requestIp, tooManyRequests } from "../lib/rate-limit.mjs";
 import { openYardStore } from "../lib/store.mjs";
 import { PAUSE_MESSAGE, capDecision, monthKey, readCapForHost, recordGeneration } from "../lib/usage.mjs";
 
@@ -23,7 +25,7 @@ function paused() {
   return json(503, { paused: true, error: PAUSE_MESSAGE, reason: "cap" });
 }
 
-export default async function handler(req) {
+export default async function handler(req, context) {
   if (req.method !== "POST") return generic(405, "method");
 
   const host = requestHost(req);
@@ -31,6 +33,13 @@ export default async function handler(req) {
 
   const parsed = await readJsonLimited(req);
   if (!parsed.ok) return generic(parsed.reason === "size" ? 413 : 400, parsed.reason);
+
+  try {
+    const limited = await tooManyRequests(openYardStore(host), "generate", requestIp(req, context), 12);
+    if (limited) return json(429, { error: RATE_LIMIT_ERROR, reason: "limit" });
+  } catch (err) {
+    console.error("Rate limit check failed", err && err.name ? err.name : "Error");
+  }
 
   const payload = parsed.value;
   if (payload.simulatePreviewFailure === true && previewFailureAllowed(host)) {
@@ -107,11 +116,12 @@ export default async function handler(req) {
   }
 }
 
-// 12 requests per minute per IP. A customer retrying a preview stays under this.
-// A script does not. Netlify may take up to about 10 seconds to start blocking.
+// Platform backstop above the in-function limit of 12 per minute.
+// Netlify can take about 10 seconds to start returning 429, so the function
+// also counts requests itself and returns the generic limit message immediately.
 export const config = {
   rateLimit: {
-    windowLimit: 12,
+    windowLimit: 30,
     windowSize: 60,
     aggregateBy: ["ip", "domain"],
   },

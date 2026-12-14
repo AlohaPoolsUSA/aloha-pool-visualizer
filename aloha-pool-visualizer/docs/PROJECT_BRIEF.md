@@ -41,7 +41,7 @@ How it fits on the site:
   - `https://alohapoolsusa.com`
   - `https://www.alohapoolsusa.com`
   - `http://localhost` and `http://127.0.0.1` (any port) for local dev
-- Other checks on those POST endpoints: body cap 4.5 MB, decoded image cap 4 MB, mime types JPEG, PNG, and WebP (magic bytes must match), prompt cap 8,000 characters, per-IP rate limit (12 generate calls per 60 seconds, 10 saves per 60 seconds). Client-facing errors are generic. Upstream text, stack traces, and key material are not returned.
+- Other checks on those POST endpoints: body cap 4.5 MB, decoded image cap 4 MB, mime types JPEG, PNG, and WebP (magic bytes must match), prompt cap 8,000 characters. Each IP is limited to 12 generate calls and 10 saves per 60 seconds. The function counts those requests and returns "Too many requests. Please wait and try again." Netlify's own rate limit is a higher backstop (30 per 60 seconds) because it can take several seconds to start blocking. Client-facing errors are generic. Upstream text, stack traces, and key material are not returned.
 - Monthly generation cap: successful `generate-image` calls are counted per calendar month in US Central (`America/Chicago`). The count is one blob per success under `usage/YYYY-MM/` in the same store as the images. `MONTHLY_GENERATION_CAP` sets the limit when it is a whole number. If it is unset or not a whole number, production allows 2,000 and every other context (deploy preview, branch deploy, local dev) allows 2. A preview has its own counter, so the tiny default stops a preview from spending the production image budget. When the cap is reached, the function returns: "Our design preview is taking a short break. Please contact us and a specialist will help you." The rest of the site, including the lead form, keeps working. The count is not increased when Gemini does not return an image.
 - A separate Gemini quota cap belongs in the Google Cloud console. It is not in this repo. See the launch checklist.
 
@@ -131,5 +131,5 @@ Abandoned earlier: rebuilding pricing from a price export, reading prices from t
 - In-browser Tailwind and Babel are fine for this prototype and are not a production build.
 - Kodiak color is not confirmed. Swim spa widths on the site are incomplete. Fiberglass options are generic tiers.
 - The monthly cap can overshoot by a few images if two requests finish at the same time. The Google Cloud quota is the backstop.
-- Netlify's per-IP rate limit can take up to about 10 seconds to start returning 429 after the limit is crossed.
+- The in-function rate limit is exact for one request at a time. Two requests at the same moment can both be allowed. Netlify's higher platform limit can take about 10 seconds to start returning 429.
 - The scheduled cleanup does not run on deploy previews. The same purge code can be run there through the preview-only maintenance function.

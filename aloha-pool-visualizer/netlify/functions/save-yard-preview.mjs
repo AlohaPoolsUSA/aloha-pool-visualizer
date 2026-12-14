@@ -11,20 +11,29 @@ import {
   magicMatches,
   mimeAllowed,
   originAllowed,
+  RATE_LIMIT_ERROR,
   readJsonLimited,
   requestHost,
 } from "../lib/guard.mjs";
+import { requestIp, tooManyRequests } from "../lib/rate-limit.mjs";
 import { confirmImage, keyAllowed, publicImageUrl, savePendingImage } from "../lib/images.mjs";
 import { toWebJpeg } from "../lib/jpeg.mjs";
 import { openYardStore } from "../lib/store.mjs";
 
-export default async function handler(req) {
+export default async function handler(req, context) {
   if (req.method !== "POST") return generic(405, "method");
   if (!originAllowed(req.headers.get("origin"))) return generic(403, "origin");
 
   const host = requestHost(req);
   const parsed = await readJsonLimited(req);
   if (!parsed.ok) return generic(parsed.reason === "size" ? 413 : 400, parsed.reason);
+
+  try {
+    const limited = await tooManyRequests(openYardStore(host), "save", requestIp(req, context), 10);
+    if (limited) return json(429, { error: RATE_LIMIT_ERROR, reason: "limit" });
+  } catch (err) {
+    console.error("Rate limit check failed", err && err.name ? err.name : "Error");
+  }
 
   const payload = parsed.value;
   const store = openYardStore(host);
@@ -62,7 +71,7 @@ export default async function handler(req) {
 
 export const config = {
   rateLimit: {
-    windowLimit: 10,
+    windowLimit: 30,
     windowSize: 60,
     aggregateBy: ["ip", "domain"],
   },
