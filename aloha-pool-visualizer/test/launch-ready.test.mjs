@@ -16,7 +16,7 @@ import {
 import { keyAllowed, randomKey, shouldDelete, PENDING_TTL_MS, SAVED_TTL_MS } from "../netlify/lib/images.mjs";
 import { toWebJpeg } from "../netlify/lib/jpeg.mjs";
 import { purgeExpired } from "../netlify/lib/purge.mjs";
-import { clientKey, requestIp, tooManyRequests } from "../netlify/lib/rate-limit.mjs";
+import { clientKey, normalizeClientIp, requestIp, tooManyRequests } from "../netlify/lib/rate-limit.mjs";
 import {
   DEFAULT_MONTHLY_CAP,
   PAUSE_MESSAGE,
@@ -216,6 +216,9 @@ test("client IP comes only from x-nf-client-connection-ip", () => {
     },
   };
   assert.equal(requestIp(req), "203.0.113.10");
+  assert.equal(normalizeClientIp("203.0.113.10:54421"), "203.0.113.10");
+  assert.equal(normalizeClientIp("[2001:db8::1]:54421"), "2001:db8::1");
+  assert.equal(requestIp({ headers: { get() { return "203.0.113.10:54421"; } } }), "203.0.113.10");
   assert.equal(requestIp({ headers: { get() { return ""; } } }), "missing");
   assert.equal(requestIp({ headers: { get() { return null; } } }), "missing");
 });

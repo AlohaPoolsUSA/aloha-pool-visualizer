@@ -98,6 +98,8 @@ export default async function handler(req) {
       const limited = await tooManyRequests(store, "who", ip, 3);
       return json(200, {
         missing: header.trim() === "",
+        len: header.length,
+        colons: (header.match(/:/g) || []).length,
         id: clientKey(ip).slice(0, 8),
         limited,
       });

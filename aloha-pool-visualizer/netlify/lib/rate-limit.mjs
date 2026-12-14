@@ -8,15 +8,24 @@ export function clientKey(ip) {
   return createHash("sha256").update(String(ip || "unknown")).digest("hex").slice(0, 20);
 }
 
-// Netlify sets x-nf-client-connection-ip to the visitor address. context.ip and
-// x-forwarded-for can change between requests from the same visitor, which
-// would give each request its own bucket and never trip the limit.
+// Netlify sets x-nf-client-connection-ip to the visitor address. A source port
+// on that value would change every connection and give each request its own
+// bucket, so the port is stripped. context.ip and x-forwarded-for are not used.
+export function normalizeClientIp(raw) {
+  let value = String(raw || "").split(",")[0].trim();
+  if (!value) return "missing";
+  const bracket = /^\[([^\]]+)\](?::\d+)?$/.exec(value);
+  if (bracket) return bracket[1].toLowerCase();
+  const v4port = /^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/.exec(value);
+  if (v4port) return v4port[1];
+  return value.toLowerCase();
+}
+
 export function requestIp(req) {
   const header = req && req.headers && typeof req.headers.get === "function"
     ? req.headers.get("x-nf-client-connection-ip")
     : "";
-  const ip = String(header || "").split(",")[0].trim();
-  return ip || "missing";
+  return normalizeClientIp(header);
 }
 
 export async function tooManyRequests(store, bucket, ip, limit, now = Date.now()) {
