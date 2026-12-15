@@ -62,6 +62,58 @@ function firstImagePart(data) {
   return null;
 }
 
+// gemini-2.5-flash-image is deprecated and often returns HTTP 200 with
+// finishReason IMAGE_OTHER and no image parts. 3.1 Flash-Lite Image is the
+// documented replacement and uses the same generateContent request.
+const IMAGE_MODEL = "gemini-3.1-flash-lite-image";
+const RETRYABLE_REASONS = new Set(["", "IMAGE_OTHER", "NO_IMAGE", "OTHER"]);
+const BLOCKED_REASONS = new Set([
+  "SAFETY",
+  "IMAGE_SAFETY",
+  "IMAGE_PROHIBITED_CONTENT",
+  "PROHIBITED_CONTENT",
+  "BLOCKLIST",
+  "RECITATION",
+  "IMAGE_RECITATION",
+  "SPII",
+]);
+
+function shouldRetryGemini(summary) {
+  if (!summary || summary.blockReason) return false;
+  const candidates = summary.candidates || [];
+  const hasImage = candidates.some((candidate) => (candidate.parts || []).some((part) => part.inlineChars > 0));
+  if (hasImage) return false;
+  const reasons = candidates.map((candidate) => candidate.finishReason || "");
+  if (reasons.some((reason) => BLOCKED_REASONS.has(reason))) return false;
+  // IMAGE_OTHER and NO_IMAGE come back with no parts. A text-only STOP is the
+  // same outcome for this endpoint: the caller still has no preview image.
+  return reasons.length === 0 || reasons.every((reason) => RETRYABLE_REASONS.has(reason) || reason === "STOP");
+}
+
+async function requestGemini(apiKey, prompt, mimeType, base64Data, imageOnly) {
+  const generationConfig = {
+    responseModalities: imageOnly ? ["IMAGE"] : ["TEXT", "IMAGE"],
+  };
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64Data } }] }],
+        generationConfig,
+      }),
+    }
+  );
+  let data = {};
+  try {
+    data = await res.json();
+  } catch (err) {
+    data = {};
+  }
+  return { res, data, summary: summarizeGemini(data, res.status), inline: firstImagePart(data) };
+}
+
 function previewFailureSimulationAllowed(event) {
   const context = process.env.CONTEXT || "";
   if (context === "production") return false;
@@ -75,6 +127,11 @@ function previewFailureSimulationAllowed(event) {
   if (/^[a-z0-9-]+--alohapoolsusa\.netlify\.app$/.test(host)) return true;
   return false;
 }
+
+exports.summarizeGemini = summarizeGemini;
+exports.firstImagePart = firstImagePart;
+exports.shouldRetryGemini = shouldRetryGemini;
+exports.IMAGE_MODEL = IMAGE_MODEL;
 
 exports.handler = async function (event) {
   const startedAt = Date.now();
@@ -114,32 +171,29 @@ exports.handler = async function (event) {
   }
 
   try {
-    const res = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64Data } }] }],
-          generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
-        }),
-      }
-    );
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      console.error("Gemini request failed:", JSON.stringify(summarizeGemini(data, res.status)));
+    let attempt = await requestGemini(apiKey, prompt, mimeType, base64Data, false);
+    if (!attempt.res.ok) {
+      console.error("Gemini request failed:", JSON.stringify(attempt.summary));
       return {
-        statusCode: res.status,
-        body: JSON.stringify({ error: `Gemini API error: ${data?.error?.message || res.statusText}` }),
+        statusCode: attempt.res.status,
+        body: JSON.stringify({ error: `Gemini API error: ${attempt.data?.error?.message || attempt.res.statusText}` }),
       };
     }
 
-    const inline = firstImagePart(data);
+    // A no-image answer from this model is often IMAGE_OTHER or text only.
+    // One more try, asking for an image only, still fits in the function limit
+    // because those answers come back in about a second.
+    const elapsed = Date.now() - startedAt;
+    if (!attempt.inline && shouldRetryGemini(attempt.summary) && elapsed < 12000) {
+      console.error("Gemini returned no image, retrying:", JSON.stringify(attempt.summary));
+      const retry = await requestGemini(apiKey, prompt, mimeType, base64Data, true);
+      if (retry.res.ok) attempt = retry;
+      else console.error("Gemini retry failed:", JSON.stringify(retry.summary));
+    }
 
+    const inline = attempt.inline;
     if (!inline?.data) {
-      console.error("Gemini returned no image:", JSON.stringify(summarizeGemini(data, res.status)));
+      console.error("Gemini returned no image:", JSON.stringify(attempt.summary));
       return { statusCode: 502, body: JSON.stringify({ error: "Gemini responded but did not return an image." }) };
     }
 

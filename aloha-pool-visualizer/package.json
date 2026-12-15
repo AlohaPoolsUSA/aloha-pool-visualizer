@@ -4,7 +4,7 @@
   "private": true,
   "description": "AI pool visualizer and estimator for Aloha Pools & Spas",
   "scripts": {
-    "test": "node --test test/preview-image.test.js"
+    "test": "node --test test/preview-image.test.js test/generate-image.test.js"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.13"
