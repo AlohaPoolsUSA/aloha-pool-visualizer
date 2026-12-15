@@ -28,7 +28,7 @@ How it fits on the site:
 - The app is one file, `aloha-pool-visualizer/index.html`. React, Babel, and Tailwind load from CDNs. There is no build step. Publish directory is the site folder (`.`).
 - `lead-form.html` loads HubSpot's embed in an iframe. The parent page listens for a same-origin message when that form is submitted, then unlocks the preview.
 - `lead-fields.js` writes hidden HubSpot fields and builds the Netlify fallback body.
-- Image generation: `POST /.netlify/functions/generate-image` calls Gemini `gemini-2.5-flash-image` (`generateContent`, response modalities text and image). The key is the Netlify env var `GEMINI_API_KEY`. It is not in the repo and not in the browser.
+- Image generation: `POST /.netlify/functions/generate-image` calls Gemini `gemini-3.1-flash-lite-image` (`generateContent`, response modalities text and image). If that answer has no image, it tries once more asking for an image only. The key is the Netlify env var `GEMINI_API_KEY`. It is not in the repo and not in the browser.
 - Preview images: `POST /.netlify/functions/save-yard-preview` stores a JPEG in Netlify Blobs. `GET /yard-preview/<key>.jpg` serves one object. There is no list URL.
 - Cleanup: `purge-yard-previews` is a scheduled function at 15 minutes past every hour, UTC. Scheduled functions run on published deploys only.
 - Blob store: production uses the site-wide store `yard-previews`, so a saved image survives the next production deploy. Deploy previews, branch deploys, and local dev use the deploy-scoped store, so a preview test cannot read or delete production images or the production generation count.
@@ -95,7 +95,7 @@ What should happen after a lead arrives is mostly NOT confirmed: contact created
 
 ## 4. Decision log
 
-- Gemini for images: `gemini-2.5-flash-image`, not a preview model name. Chosen as the fastest practical option. Image generation is billed. The monthly cost target is set by the owner. The Google Cloud trial credit does not cover Gemini API use.
+- Gemini for images: `gemini-3.1-flash-lite-image`, the replacement for the deprecated `gemini-2.5-flash-image`. Image generation is billed. The monthly cost target is set by the owner. The Google Cloud trial credit does not cover Gemini API use. A failed first answer is retried once inside the same request. Only a successful image counts toward the monthly cap, and the retry does not take a second rate-limit slot.
 - API key on the server: an early prototype had the key in the browser. It moved to a Netlify function before the first version was accepted.
 - Gate at the result, not at entry: the customer tries the tool, then gives contact info to see the image.
 - A failed lead save still unlocks the image. Losing the customer to a form hiccup is worse than an unrecorded lead. The message stays honest.
