@@ -13,6 +13,55 @@ function requestHost(event) {
   return String(raw).split(",")[0].trim().toLowerCase();
 }
 
+function partSummary(part) {
+  const value = part || {};
+  const inline = value.inlineData || value.inline_data;
+  const text = typeof value.text === "string" ? value.text : "";
+  return {
+    keys: Object.keys(value),
+    textChars: text.length,
+    textStart: text.slice(0, 80),
+    inlineMime: inline ? (inline.mimeType || inline.mime_type || "") : "",
+    inlineChars: inline && inline.data ? String(inline.data).length : 0,
+    thought: value.thought === true,
+  };
+}
+
+function summarizeGemini(data, status) {
+  const body = data || {};
+  const feedback = body.promptFeedback || {};
+  const candidates = Array.isArray(body.candidates) ? body.candidates : [];
+  return {
+    status,
+    modelVersion: body.modelVersion || "",
+    blockReason: feedback.blockReason || "",
+    candidateCount: candidates.length,
+    candidates: candidates.slice(0, 2).map((candidate) => {
+      const parts = candidate && candidate.content && Array.isArray(candidate.content.parts)
+        ? candidate.content.parts
+        : [];
+      return {
+        finishReason: (candidate && candidate.finishReason) || "",
+        finishMessage: candidate && candidate.finishMessage ? String(candidate.finishMessage).slice(0, 160) : "",
+        partCount: parts.length,
+        parts: parts.slice(0, 6).map(partSummary),
+      };
+    }),
+  };
+}
+
+function firstImagePart(data) {
+  const candidates = (data && data.candidates) || [];
+  for (const candidate of candidates) {
+    const parts = (candidate && candidate.content && candidate.content.parts) || [];
+    for (const part of parts) {
+      const inline = part && (part.inlineData || part.inline_data);
+      if (inline && inline.data) return inline;
+    }
+  }
+  return null;
+}
+
 function previewFailureSimulationAllowed(event) {
   const context = process.env.CONTEXT || "";
   if (context === "production") return false;
@@ -80,17 +129,17 @@ exports.handler = async function (event) {
     const data = await res.json();
 
     if (!res.ok) {
+      console.error("Gemini request failed:", JSON.stringify(summarizeGemini(data, res.status)));
       return {
         statusCode: res.status,
         body: JSON.stringify({ error: `Gemini API error: ${data?.error?.message || res.statusText}` }),
       };
     }
 
-    const parts = data?.candidates?.[0]?.content?.parts || [];
-    const imgPart = parts.find((p) => p.inlineData || p.inline_data);
-    const inline = imgPart?.inlineData || imgPart?.inline_data;
+    const inline = firstImagePart(data);
 
     if (!inline?.data) {
+      console.error("Gemini returned no image:", JSON.stringify(summarizeGemini(data, res.status)));
       return { statusCode: 502, body: JSON.stringify({ error: "Gemini responded but did not return an image." }) };
     }
 
