@@ -4,20 +4,13 @@
 
 [functions]
   node_bundler = "esbuild"
-  external_node_modules = ["@netlify/blobs"]
+  # sharp and the blobs client must stay external so Netlify can inject
+  # the blob credentials and the native image library.
+  external_node_modules = ["@netlify/blobs", "sharp"]
 
-# Long-running AI image calls need more time than Netlify's default limit.
+# Image calls and JPEG compression need more time than the default limit.
 [functions."generate-image"]
   timeout = 26
 
-# 08:00 UTC daily, which is 3:00 AM EST and 4:00 AM EDT.
-# Deletes yard preview images whose 18 month expiry date has passed.
-# Scheduled functions run on published production deploys only.
-[functions."purge-yard-previews"]
-  schedule = "0 8 * * *"
-
-[[redirects]]
-  from = "/yard-preview/:date/:id"
-  to = "/.netlify/functions/yard-preview/:date/:id"
-  status = 200
-  force = true
+[functions."save-yard-preview"]
+  timeout = 26
