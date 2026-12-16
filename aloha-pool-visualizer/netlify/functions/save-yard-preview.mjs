@@ -1,8 +1,7 @@
-// Stores a preview image only when the customer is about to send a lead.
-// The browser uploads while the form is open. The object stays pending and
-// is deleted after 24 hours unless the lead submit confirms it. Confirm
-// keeps it for 90 days. A failed upload must not block the lead form:
-// this function returns a generic error and the page submits without a link.
+// Stores a visit gallery and its preview JPEGs. The lead form gets the
+// gallery link. A single pending image upload remains for older clients:
+// that object stays pending for 24 hours unless confirm marks it saved
+// for 90 days. A failed upload must not block the lead form.
 
 import {
   decodeBase64,
@@ -16,9 +15,45 @@ import {
   requestHost,
 } from "../lib/guard.mjs";
 import { requestIp, tooManyRequests } from "../lib/rate-limit.mjs";
+import { addGalleryDesign, addGalleryPhoto, galleryUrlFor, openGallery } from "../lib/gallery.mjs";
 import { confirmImage, keyAllowed, publicImageUrl, savePendingImage } from "../lib/images.mjs";
 import { toWebJpeg } from "../lib/jpeg.mjs";
 import { openYardStore } from "../lib/store.mjs";
+
+async function jpegFromPayload(payload) {
+  const mimeType = typeof payload.mimeType === "string" ? payload.mimeType.toLowerCase() : "";
+  if (!mimeAllowed(mimeType)) return { error: generic(400, "type") };
+  const bytes = decodeBase64(payload.base64Data);
+  if (!bytes || !magicMatches(mimeType, bytes)) return { error: generic(400, "type") };
+  try {
+    return { jpeg: await toWebJpeg(bytes) };
+  } catch (err) {
+    console.error("Preview image was not stored", err && err.name ? err.name : "Error");
+    return { error: generic(500, "unavailable") };
+  }
+}
+
+async function handleGallery(req, store, payload) {
+  const requested = typeof payload.key === "string" ? payload.key : "";
+  try {
+    if (payload.action === "open-gallery") {
+      const opened = await openGallery(store, requested, Date.now());
+      if (!opened || !opened.key) return json(200, { ok: false });
+      return json(200, { ok: true, key: opened.key, url: galleryUrlFor(req, opened.key) });
+    }
+    if (!keyAllowed(requested)) return json(200, { ok: false });
+    const prepared = await jpegFromPayload(payload);
+    if (prepared.error) return prepared.error;
+    const saved = payload.action === "add-photo"
+      ? await addGalleryPhoto(store, requested, prepared.jpeg, Date.now())
+      : await addGalleryDesign(store, requested, prepared.jpeg, payload.selection, Date.now());
+    if (!saved || !saved.ok) return json(200, { ok: false });
+    return json(200, { ok: true, key: requested, url: galleryUrlFor(req, requested) });
+  } catch (err) {
+    console.error("Gallery update failed", err && err.name ? err.name : "Error");
+    return json(200, { ok: false });
+  }
+}
 
 export default async function handler(req, context) {
   if (req.method !== "POST") return generic(405, "method");
@@ -41,6 +76,10 @@ export default async function handler(req, context) {
 
   const payload = parsed.value;
   const store = openYardStore(host);
+
+  if (payload.action === "open-gallery" || payload.action === "add-design" || payload.action === "add-photo") {
+    return handleGallery(req, store, payload);
+  }
 
   if (payload.action === "confirm") {
     const key = typeof payload.key === "string" ? payload.key : "";

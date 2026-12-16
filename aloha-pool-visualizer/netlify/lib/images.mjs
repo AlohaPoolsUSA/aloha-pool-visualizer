@@ -26,7 +26,11 @@ export function imageObjectKey(key) {
 export function shouldDelete(metadata, now) {
   const created = Number(metadata && metadata.createdAt);
   if (!Number.isFinite(created)) return true;
-  const age = now - created;
+  // Galleries bump updatedAt when a design is added, so the visit link
+  // lives 90 days from the newest design. Images without it use createdAt.
+  const updated = Number(metadata && metadata.updatedAt);
+  const stamp = Number.isFinite(updated) ? updated : created;
+  const age = now - stamp;
   if (age >= SAVED_TTL_MS) return true;
   if (metadata.status !== "saved" && age >= PENDING_TTL_MS) return true;
   return false;
@@ -39,6 +43,22 @@ export async function savePendingImage(store, bytes) {
       createdAt: String(Date.now()),
       status: "pending",
       bytes: String(bytes.length),
+    },
+  });
+  return key;
+}
+
+// A gallery design is tied to the visit link immediately, so it uses the
+// 90 day saved lifetime instead of the 24 hour pending lifetime.
+export async function saveKeptImage(store, bytes, now) {
+  const key = randomKey();
+  const stamp = String(now || Date.now());
+  await store.set(imageObjectKey(key), toArrayBuffer(bytes), {
+    metadata: {
+      createdAt: stamp,
+      status: "saved",
+      bytes: String(bytes.length),
+      savedAt: stamp,
     },
   });
   return key;
@@ -65,12 +85,20 @@ export async function confirmImage(store, key, now) {
   return true;
 }
 
-export function publicImageUrl(req, key) {
+export function publicOrigin(req) {
   const forwarded = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
   const host = forwarded.split(",")[0].trim();
   if (host) {
     const local = host.startsWith("localhost") || host.startsWith("127.0.0.1");
-    return `${local ? "http" : "https"}://${host}/yard-preview/${key}.jpg`;
+    return `${local ? "http" : "https"}://${host}`;
   }
-  return `${new URL(req.url).origin}/yard-preview/${key}.jpg`;
+  return new URL(req.url).origin;
+}
+
+export function publicImageUrl(req, key) {
+  return `${publicOrigin(req)}/yard-preview/${key}.jpg`;
+}
+
+export function publicGalleryUrl(req, key) {
+  return `${publicOrigin(req)}/yard-gallery/${key}`;
 }

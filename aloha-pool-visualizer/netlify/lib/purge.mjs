@@ -1,3 +1,4 @@
+import { purgeGalleries } from "./gallery.mjs";
 import { imageObjectKey, shouldDelete } from "./images.mjs";
 
 export async function purgeExpired(store, now) {
@@ -15,11 +16,12 @@ export async function purgeExpired(store, now) {
       }
     }
   }
+  const galleries = await purgeGalleries(store, now);
   return {
-    deleted: deletedKeys.length,
-    kept: keptKeys.length,
-    deletedKeys,
-    keptKeys,
+    deleted: deletedKeys.length + galleries.deleted,
+    kept: keptKeys.length + galleries.kept,
+    deletedKeys: deletedKeys.concat(galleries.deletedKeys),
+    keptKeys: keptKeys.concat(galleries.keptKeys),
   };
 }
 

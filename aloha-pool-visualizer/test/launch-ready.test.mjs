@@ -252,6 +252,9 @@ test("HubSpot image field can be missing without throwing, and the fallback stil
   assert.equal(leadFields.imageUrlAcceptable(url, "alohapoolsusa.netlify.app"), true);
   assert.equal(leadFields.imageUrlAcceptable("https://evil.example/yard-preview/" + "a".repeat(43) + ".jpg", "alohapoolsusa.netlify.app"), false);
   assert.equal(leadFields.imageUrlAcceptable("javascript:alert(1)", "alohapoolsusa.netlify.app"), false);
+  const galleryUrl = "https://alohapoolsusa.netlify.app/yard-gallery/" + "b".repeat(43);
+  assert.equal(leadFields.imageUrlAcceptable(galleryUrl, "alohapoolsusa.netlify.app"), true);
+  assert.equal(leadFields.imageUrlAcceptable("https://alohapoolsusa.netlify.app/yard-gallery/" + "b".repeat(43) + "/extra", "alohapoolsusa.netlify.app"), false);
 
   const missing = {
     setFieldValue(key) {
@@ -296,7 +299,8 @@ test("HubSpot image field can be missing without throwing, and the fallback stil
   const submitStart = html.indexOf("async function submitLead");
   const submitEnd = html.indexOf("function toggleFeature");
   const submit = html.slice(submitStart, submitEnd);
-  assert.ok(submit.includes("if (delivered) confirmPreviewImage"));
+  assert.ok(submit.includes("leadFields(imageUrl)"));
+  assert.equal(submit.includes("confirmPreviewImage"), false);
   const form = fs.readFileSync(path.join(root, "lead-form.html"), "utf8");
   assert.ok(form.includes("yard_preview_image"));
 
