@@ -147,14 +147,18 @@ test("the page keeps the captured lead when the product changes", () => {
   const unlockEnd = html.indexOf("function onLeadMessage");
   const unlock = html.slice(unlockStart, unlockEnd);
   assert.ok(unlock.includes("rememberStoredLead(name, false)"));
-  assert.ok(unlock.includes("confirmPreviewImage(previewImageKeyRef.current)"));
+  assert.equal(unlock.includes("confirmPreviewImage"), false);
 
   const submitStart = html.indexOf("async function submitLead");
   const submitEnd = html.indexOf("function toggleFeature");
   const submit = html.slice(submitStart, submitEnd);
   assert.ok(submit.includes("rememberStoredLead(leadFirst.trim(), !delivered)"));
-  assert.ok(submit.includes("if (delivered) confirmPreviewImage"));
+  assert.equal(submit.includes("confirmPreviewImage"), false);
   assert.equal(submit.includes("setLeadSubmitted(false)"), false);
+  assert.ok(html.includes("publishGalleryVisit"));
+  assert.ok(html.includes('action: "open-gallery"'));
+  assert.ok(html.includes('action: "add-design"'));
+  assert.ok(html.includes('action: "add-photo"'));
 
   assert.equal(html.includes("setFormRound"), false);
   assert.equal(html.includes('key={formRound}'), false);

@@ -184,6 +184,7 @@
 </form>
 <script src="lead-fields.js"></script>
 <script src="lead-session.js"></script>
+<script src="lead-gallery.js"></script>
 <script type="text/babel" data-presets="react">
 const { useState, useRef, useEffect } = React;
 
@@ -747,34 +748,81 @@ function compressDataUrlForUpload(dataUrl) {
   });
 }
 
-function uploadPreviewImage(dataUrl) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
-  return compressDataUrlForUpload(dataUrl).then((prepared) => {
-    const parts = dataUrlParts(prepared);
-    if (!parts) return null;
-    return fetch("/.netlify/functions/save-yard-preview", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(parts),
-      signal: controller.signal,
-    }).then((res) => (res.ok ? res.json() : null)).then((data) => {
-      if (!data || !data.url || !data.key) return null;
-      if (!window.AlohaLeadFields || !window.AlohaLeadFields.imageUrlAcceptable(data.url, window.location.host)) return null;
-      return data;
-    });
-  }).catch(() => null).finally(() => clearTimeout(timer));
+let galleryPhotoSent = "";
+
+function readStoredGallery() {
+  try {
+    if (!window.AlohaLeadGallery || typeof window.AlohaLeadGallery.read !== "function") return null;
+    return window.AlohaLeadGallery.read(window.sessionStorage);
+  } catch (e) {
+    return null;
+  }
 }
 
-function confirmPreviewImage(key) {
-  if (!key || !window.AlohaLeadFields || typeof window.AlohaLeadFields.confirmImageWithRetry !== "function") return;
-  window.AlohaLeadFields.confirmImageWithRetry(key, function (body) {
-    return fetch("/.netlify/functions/save-yard-preview", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  }).catch(function () { return false; });
+function rememberStoredGallery(record) {
+  try {
+    if (!window.AlohaLeadGallery || typeof window.AlohaLeadGallery.remember !== "function") return;
+    window.AlohaLeadGallery.remember(window.sessionStorage, record);
+  } catch (e) {}
+}
+
+function postGallery(body, signal) {
+  return fetch("/.netlify/functions/save-yard-preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  }).then((res) => (res.ok ? res.json() : null)).catch(() => null);
+}
+
+function galleryUrlAcceptable(url) {
+  return !!(window.AlohaLeadFields && typeof window.AlohaLeadFields.imageUrlAcceptable === "function"
+    && window.AlohaLeadFields.imageUrlAcceptable(url, window.location.host));
+}
+
+// Opens this visit's gallery and adds the latest design. The promise resolves
+// to the gallery link even when generation produced no image, so the one
+// lead submit can still carry it. A failed upload does not reject the lead.
+function publishGalleryVisit(designDataUrl, selection, photoDataUrl) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  const saved = readStoredGallery();
+  const signal = controller.signal;
+  return postGallery({ action: "open-gallery", key: (saved && saved.key) || "" }, signal).then((opened) => {
+    if (!opened || opened.ok !== true || !opened.key || !opened.url || !galleryUrlAcceptable(opened.url)) return null;
+    rememberStoredGallery(opened);
+    const tasks = [];
+    if (designDataUrl) {
+      tasks.push(compressDataUrlForUpload(designDataUrl).then((prepared) => {
+        const parts = dataUrlParts(prepared);
+        if (!parts) return null;
+        return postGallery({
+          action: "add-design",
+          key: opened.key,
+          mimeType: parts.mimeType,
+          base64Data: parts.base64Data,
+          selection: selection || "",
+        }, signal);
+      }));
+    }
+    if (photoDataUrl && photoDataUrl !== galleryPhotoSent) {
+      const sending = photoDataUrl;
+      tasks.push(compressDataUrlForUpload(sending).then((prepared) => {
+        const parts = dataUrlParts(prepared);
+        if (!parts) return null;
+        return postGallery({
+          action: "add-photo",
+          key: opened.key,
+          mimeType: parts.mimeType,
+          base64Data: parts.base64Data,
+        }, signal).then((result) => {
+          if (result && result.ok === true) galleryPhotoSent = sending;
+          return result;
+        });
+      }));
+    }
+    return Promise.all(tasks).then(() => ({ key: opened.key, url: opened.url }));
+  }).catch(() => null).finally(() => clearTimeout(timer));
 }
 
 function leadFormUrl(selection, failed) {
@@ -990,7 +1038,6 @@ function PoolVisualizer() {
       submittedProductIdRef.current = productIdRef.current;
       setLeadSubmitted(true);
       rememberStoredLead(name, false);
-      confirmPreviewImage(previewImageKeyRef.current);
     }
 
     function onLeadMessage(event) {
@@ -1039,28 +1086,26 @@ function PoolVisualizer() {
     document.body.setAttribute("data-lead-captured", leadSubmitted ? "1" : "0");
   }, [leadSubmitted]);
 
-  // Upload only after a preview exists, while the customer fills the form.
-  // If this fails or is still running at submit time, the lead goes out
-  // without the image link.
+  // The gallery link is what the one lead submit stores. A failed preview
+  // still opens the gallery so the field is not empty. Later redesigns add
+  // a design to the same gallery and do not submit the form again.
   useEffect(() => {
-    if (!generatedImage) {
+    if (!generatedImage && !previewFailed) {
       previewUploadRef.current = null;
       return undefined;
     }
     let cancelled = false;
-    setPreviewImageUrl("");
-    previewImageKeyRef.current = "";
-    const job = uploadPreviewImage(generatedImage);
+    const job = publishGalleryVisit(generatedImage, yardSelectionRef.current, photo);
     previewUploadRef.current = job;
     job.then((result) => {
-      if (cancelled || !result) return;
-      previewImageKeyRef.current = result.key;
+      if (cancelled || !result || !result.url) return;
+      previewImageKeyRef.current = result.key || "";
       setPreviewImageUrl(result.url);
     });
     return () => {
       cancelled = true;
     };
-  }, [generatedImage]);
+  }, [generatedImage, previewFailed]);
 
   useEffect(() => {
     document.body.setAttribute("data-preview-image-url", previewImageUrl || "");
@@ -1330,7 +1375,6 @@ function PoolVisualizer() {
     } catch (err) {
       console.error("Lead form submission error:", err);
     }
-    if (delivered) confirmPreviewImage(previewImageKeyRef.current);
     if (!delivered) setLeadDeliveryFailed(true);
     submittedProductIdRef.current = productIdRef.current;
     setLeadSubmitted(true);
@@ -1716,8 +1760,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
     setPreviewRetrying(false);
     // One lead per browser tab. Changing the product used to clear this and
     // mount a new HubSpot form, which asked for reCAPTCHA again. A redesign
-    // only regenerates the preview. The new image is not written back onto
-    // the contact; that would be a second submission.
+    // only regenerates the preview and adds that image to the visit gallery.
     const savedLead = readStoredLead();
     const captured = leadSubmitted || !!(savedLead && savedLead.captured);
     const gate = window.AlohaLeadSession && typeof window.AlohaLeadSession.gateAfterGenerate === "function"

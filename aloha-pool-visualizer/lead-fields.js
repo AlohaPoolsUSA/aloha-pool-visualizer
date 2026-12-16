@@ -11,9 +11,11 @@
     if (!url || typeof url !== "string") return false;
     try {
       var parsed = new URL(url);
-      if (parsed.protocol !== "https:") return false;
+      var local = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+      if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && local)) return false;
       if (expectedHost && parsed.host !== expectedHost) return false;
-      return /^\/yard-preview\/[A-Za-z0-9_-]{43}\.jpg$/.test(parsed.pathname);
+      if (/^\/yard-preview\/[A-Za-z0-9_-]{43}\.jpg$/.test(parsed.pathname)) return true;
+      return /^\/yard-gallery\/[A-Za-z0-9_-]{43}$/.test(parsed.pathname);
     } catch (e) {
       return false;
     }
