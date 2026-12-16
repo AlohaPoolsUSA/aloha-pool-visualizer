@@ -183,6 +183,7 @@
   <input type="text" name="bot-field" />
 </form>
 <script src="lead-fields.js"></script>
+<script src="lead-session.js"></script>
 <script type="text/babel" data-presets="react">
 const { useState, useRef, useEffect } = React;
 
@@ -776,14 +777,32 @@ function confirmPreviewImage(key) {
   }).catch(function () { return false; });
 }
 
-function leadFormUrl(selection, failed, round) {
+function leadFormUrl(selection, failed) {
   const params = new URLSearchParams();
   params.set("selection", selection || "");
   params.set("source", LEAD_SOURCE);
   if (failed) params.set("failed", "1");
-  if (round) params.set("round", String(round));
   if (leadHarnessRequested()) params.set("harness", "1");
   return LEAD_FORM_PAGE + "?" + params.toString();
+}
+
+function readStoredLead() {
+  try {
+    if (!window.AlohaLeadSession || typeof window.AlohaLeadSession.read !== "function") return null;
+    return window.AlohaLeadSession.read(window.sessionStorage);
+  } catch (e) {
+    return null;
+  }
+}
+
+function rememberStoredLead(firstName, deliveryFailed) {
+  try {
+    if (!window.AlohaLeadSession || typeof window.AlohaLeadSession.remember !== "function") return;
+    window.AlohaLeadSession.remember(window.sessionStorage, {
+      firstName: firstName || "",
+      deliveryFailed: !!deliveryFailed,
+    });
+  } catch (e) {}
 }
 
 // Dropdown choices copied from the HubSpot form on alohapoolsusa.com
@@ -892,12 +911,20 @@ function PoolVisualizer() {
   const [previewFailed, setPreviewFailed] = useState(false); // generation failed; still collect the lead
   const [previewRetryUsed, setPreviewRetryUsed] = useState(false); // one manual try, then stay on the fallback
   const [previewRetrying, setPreviewRetrying] = useState(false);
-  const [leadSubmitted, setLeadSubmitted] = useState(false);
-  const [formRound, setFormRound] = useState(0);
+  const [leadSubmitted, setLeadSubmitted] = useState(() => {
+    const saved = readStoredLead();
+    return !!(saved && saved.captured);
+  });
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadSubmitError, setLeadSubmitError] = useState(null);
-  const [leadDeliveryFailed, setLeadDeliveryFailed] = useState(false); // true if the info could not be sent; preview still unlocks
-  const [leadFirst, setLeadFirst] = useState("");
+  const [leadDeliveryFailed, setLeadDeliveryFailed] = useState(() => {
+    const saved = readStoredLead();
+    return !!(saved && saved.deliveryFailed);
+  }); // true if the info could not be sent; preview still unlocks
+  const [leadFirst, setLeadFirst] = useState(() => {
+    const saved = readStoredLead();
+    return (saved && saved.firstName) || "";
+  });
   const [leadLast, setLeadLast] = useState("");
   const [leadEmail, setLeadEmail] = useState("");
   const [leadPhone, setLeadPhone] = useState("");
@@ -957,10 +984,12 @@ function PoolVisualizer() {
     function unlockLead(firstName) {
       if (cancelled || leadUnlockedRef.current) return;
       leadUnlockedRef.current = true;
-      if (firstName) setLeadFirst(String(firstName).trim());
+      const name = firstName ? String(firstName).trim() : "";
+      if (name) setLeadFirst(name);
       setLeadDeliveryFailed(false);
       submittedProductIdRef.current = productIdRef.current;
       setLeadSubmitted(true);
+      rememberStoredLead(name, false);
       confirmPreviewImage(previewImageKeyRef.current);
     }
 
@@ -1006,6 +1035,10 @@ function PoolVisualizer() {
     };
   }, [generatedImage, previewFailed, leadSubmitted]);
 
+  useEffect(() => {
+    document.body.setAttribute("data-lead-captured", leadSubmitted ? "1" : "0");
+  }, [leadSubmitted]);
+
   // Upload only after a preview exists, while the customer fills the form.
   // If this fails or is still running at submit time, the lead goes out
   // without the image link.
@@ -1040,7 +1073,7 @@ function PoolVisualizer() {
       url: previewImageUrl,
     }, window.location.origin);
     return undefined;
-  }, [previewImageUrl, hsMode, formRound]);
+  }, [previewImageUrl, hsMode]);
 
   function selectCategory(cat) {
     setCategory(cat);
@@ -1299,7 +1332,9 @@ function PoolVisualizer() {
     }
     if (delivered) confirmPreviewImage(previewImageKeyRef.current);
     if (!delivered) setLeadDeliveryFailed(true);
+    submittedProductIdRef.current = productIdRef.current;
     setLeadSubmitted(true);
+    rememberStoredLead(leadFirst.trim(), !delivered);
     setLeadSubmitting(false);
   }
 
@@ -1679,12 +1714,24 @@ Match the existing lighting, camera angle, and perspective of the original photo
 
     setProcessing(false);
     setPreviewRetrying(false);
-    // A new product after a submission needs its own HubSpot form, so the
-    // workflow can create another deal. The form is not submitted for them.
-    if (leadSubmitted && submittedProductIdRef.current && submittedProductIdRef.current !== productId) {
-      setLeadSubmitted(false);
-      setLeadDeliveryFailed(false);
-      setFormRound((round) => round + 1);
+    // One lead per browser tab. Changing the product used to clear this and
+    // mount a new HubSpot form, which asked for reCAPTCHA again. A redesign
+    // only regenerates the preview. The new image is not written back onto
+    // the contact; that would be a second submission.
+    const savedLead = readStoredLead();
+    const captured = leadSubmitted || !!(savedLead && savedLead.captured);
+    const gate = window.AlohaLeadSession && typeof window.AlohaLeadSession.gateAfterGenerate === "function"
+      ? window.AlohaLeadSession.gateAfterGenerate({
+          leadSubmitted: leadSubmitted,
+          sessionCaptured: !!(savedLead && savedLead.captured),
+          submittedProductId: submittedProductIdRef.current,
+          productId: productId,
+        })
+      : { leadSubmitted: captured, showForm: !captured };
+    if (gate.leadSubmitted && !leadSubmitted) {
+      if (savedLead && savedLead.firstName) setLeadFirst((current) => current || savedLead.firstName);
+      if (savedLead && savedLead.deliveryFailed) setLeadDeliveryFailed(true);
+      setLeadSubmitted(true);
     }
     setStep(2);
   }
@@ -2089,10 +2136,9 @@ Match the existing lighting, camera angle, and perspective of the original photo
                   {hsMode !== "fallback" && (
                     <>
                       <iframe
-                        key={formRound}
                         id={LEAD_FRAME_ID}
                         title="Aloha Pools lead form"
-                        src={leadFormUrl(yardSelection, previewFailed && !generatedImage, formRound)}
+                        src={leadFormUrl(yardSelection, previewFailed && !generatedImage)}
                         sandbox={LEAD_FRAME_SANDBOX}
                         style={{ width: "100%", height: leadFrameHeight, border: 0, display: "block", background: "#1E3350", borderRadius: 12 }}
                       />
