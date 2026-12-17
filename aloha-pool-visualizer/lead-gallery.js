@@ -1,12 +1,20 @@
-// Remembers this tab's Yard Preview gallery so later redesigns append to it.
-// The key is created by the server. This file does not contact HubSpot.
+// Remembers this browser's Yard Preview gallery so later redesigns append to it.
+// The key stays in localStorage for 30 days. The server creates the key.
+// This file does not contact HubSpot.
 (function (root, factory) {
-  var api = factory();
+  var api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.AlohaLeadGallery = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  var STORAGE_KEY = "aloha-yard-gallery-v1";
+})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+  var shared = leadStore(root);
   var KEY_RE = /^[A-Za-z0-9_-]{43}$/;
+
+  function leadStore(root) {
+    if (typeof module === "object" && module.exports && typeof require === "function") {
+      return require("./lead-storage.js");
+    }
+    return root && root.AlohaLeadStore;
+  }
 
   function keyAllowed(key) {
     return KEY_RE.test(String(key || ""));
@@ -35,34 +43,24 @@
     }
   }
 
-  function read(storage) {
-    if (!storage || typeof storage.getItem !== "function") return null;
-    var raw;
-    try { raw = storage.getItem(STORAGE_KEY); }
-    catch (e) { return null; }
-    if (!raw) return null;
-    try {
-      var data = JSON.parse(raw);
-      if (!data || data.v !== 1 || !keyAllowed(data.key) || !urlAllowed(data.url)) return null;
+  function acceptable(record) {
+    return keyAllowed(record.key) && urlAllowed(record.url);
+  }
+
+  if (!shared || typeof shared.createVisitStore !== "function") {
+    throw new Error("lead-storage.js must load before lead-gallery.js");
+  }
+
+  return shared.createVisitStore({
+    key: "aloha-yard-gallery-v1",
+    valid: acceptable,
+    parse: function (data) {
+      if (!data || data.v !== 1 || !acceptable(data)) return null;
       return { key: data.key, url: data.url };
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function remember(storage, record) {
-    if (!storage || typeof storage.setItem !== "function") return null;
-    var src = record || {};
-    if (!keyAllowed(src.key) || !urlAllowed(src.url)) return null;
-    var payload = { v: 1, key: src.key, url: src.url };
-    try { storage.setItem(STORAGE_KEY, JSON.stringify(payload)); }
-    catch (e) { return null; }
-    return { key: payload.key, url: payload.url };
-  }
-
-  return {
-    STORAGE_KEY: STORAGE_KEY,
-    read: read,
-    remember: remember,
-  };
+    },
+    payload: function (record, savedAt) {
+      if (!acceptable(record)) return null;
+      return { v: 1, key: record.key, url: record.url, savedAt: savedAt };
+    },
+  });
 });

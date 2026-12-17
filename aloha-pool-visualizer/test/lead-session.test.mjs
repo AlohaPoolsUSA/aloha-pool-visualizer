@@ -3,7 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import leadGallery from "../lead-gallery.js";
 import leadSession from "../lead-session.js";
+
+const DAY = 24 * 60 * 60 * 1000;
+const START = 1_700_000_000_000;
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -169,4 +173,163 @@ test("the page keeps the captured lead when the product changes", () => {
   assert.ok(form.includes('yard_preview_image'));
   assert.ok(form.includes('hs-form-event:on-submission:success'));
   assert.equal(form.includes("sessionStorage"), false);
+
+  const storageAt = html.indexOf('<script src="lead-storage.js"></script>');
+  const sessionAt = html.indexOf('<script src="lead-session.js"></script>');
+  const galleryAt = html.indexOf('<script src="lead-gallery.js"></script>');
+  assert.ok(storageAt > -1 && storageAt < sessionAt && sessionAt < galleryAt);
+  assert.equal(html.includes("AlohaLeadSession.read(window.sessionStorage)"), false);
+  assert.equal(html.includes("AlohaLeadGallery.read(window.sessionStorage)"), false);
+  assert.ok(html.includes('AlohaLeadSession.load(browserStorage("localStorage"), browserStorage("sessionStorage"))'));
+  assert.ok(html.includes('AlohaLeadSession.persist(browserStorage("localStorage"), browserStorage("sessionStorage")'));
+  assert.ok(html.includes('AlohaLeadGallery.load(browserStorage("localStorage"), browserStorage("sessionStorage"))'));
+  assert.ok(html.includes('AlohaLeadGallery.persist(browserStorage("localStorage"), browserStorage("sessionStorage")'));
+});
+
+test("a captured lead stays for 30 days and then starts over", () => {
+  assert.equal(leadSession.TTL_MS, 30 * DAY);
+  assert.equal(leadGallery.TTL_MS, leadSession.TTL_MS);
+  assert.equal(leadGallery.VISIT_KEY, leadSession.VISIT_KEY);
+
+  const storage = memoryStorage();
+  const saved = leadSession.remember(storage, { firstName: "Tina" }, START);
+  assert.equal(saved.savedAt, START);
+  assert.equal(leadSession.read(storage, START + leadSession.TTL_MS - 1).firstName, "Tina");
+
+  const updated = leadSession.remember(storage, { firstName: "Tina", deliveryFailed: true }, START + 10 * DAY);
+  assert.equal(updated.savedAt, START);
+  assert.equal(updated.deliveryFailed, true);
+  assert.equal(leadSession.read(storage, START + leadSession.TTL_MS - 1).deliveryFailed, true);
+
+  assert.equal(leadSession.read(storage, START + leadSession.TTL_MS), null);
+  assert.equal(storage.getItem(leadSession.STORAGE_KEY), null);
+  assert.equal(storage.getItem(leadSession.VISIT_KEY), null);
+
+  const again = leadSession.remember(storage, { firstName: "Sam" }, START + leadSession.TTL_MS + 5);
+  assert.equal(again.firstName, "Sam");
+  assert.equal(again.savedAt, START + leadSession.TTL_MS + 5);
+  assert.equal(leadSession.read(storage, START + leadSession.TTL_MS + 5).firstName, "Sam");
+});
+
+test("a lead submitted later joins the gallery clock instead of outliving it", () => {
+  const storage = memoryStorage();
+  const key = "c".repeat(43);
+  const url = `https://deploy-preview-8--alohapoolsusa.netlify.app/yard-gallery/${key}`;
+  const gallery = leadGallery.persist(storage, null, { key, url }, START);
+  assert.equal(gallery.savedAt, START);
+
+  const lead = leadSession.persist(storage, null, { firstName: "Tina" }, START + 29 * DAY);
+  assert.equal(lead.savedAt, START);
+  assert.equal(leadSession.read(storage, START + 29 * DAY).captured, true);
+  assert.equal(leadGallery.read(storage, START + 29 * DAY).key, key);
+  assert.equal(leadSession.read(storage, START + leadSession.TTL_MS - 1).captured, true);
+  assert.equal(leadGallery.read(storage, START + leadGallery.TTL_MS), null);
+  assert.equal(leadSession.read(storage, START + leadSession.TTL_MS), null);
+});
+
+test("sessionStorage visits move into localStorage and an expired visit is not revived", () => {
+  const local = memoryStorage();
+  const tab = memoryStorage();
+  const legacy = JSON.stringify({
+    v: 1,
+    captured: true,
+    firstName: "Tina",
+    deliveryFailed: false,
+  });
+  tab.setItem(leadSession.STORAGE_KEY, legacy);
+  assert.equal(leadSession.read(tab, START), null);
+  assert.equal(tab.getItem(leadSession.STORAGE_KEY), legacy);
+
+  const loaded = leadSession.load(local, tab, START);
+  assert.equal(loaded.firstName, "Tina");
+  assert.equal(loaded.savedAt, START);
+  assert.equal(tab.getItem(leadSession.STORAGE_KEY), null);
+  assert.equal(leadSession.load(local, memoryStorage(), START + DAY).firstName, "Tina");
+
+  const stale = memoryStorage();
+  const leftover = memoryStorage();
+  stale.setItem(leadSession.STORAGE_KEY, JSON.stringify({
+    v: 1,
+    captured: true,
+    firstName: "Old",
+    deliveryFailed: false,
+    savedAt: START,
+  }));
+  stale.setItem(leadSession.VISIT_KEY, String(START));
+  leftover.setItem(leadSession.STORAGE_KEY, legacy);
+  assert.equal(leadSession.load(stale, leftover, START + leadSession.TTL_MS), null);
+  assert.equal(stale.getItem(leadSession.STORAGE_KEY), null);
+  assert.equal(leftover.getItem(leadSession.STORAGE_KEY), null);
+
+  const broken = memoryStorage();
+  const recovering = memoryStorage();
+  broken.setItem(leadSession.STORAGE_KEY, "{");
+  recovering.setItem(leadSession.STORAGE_KEY, legacy);
+  assert.equal(leadSession.load(broken, recovering, START).firstName, "Tina");
+  assert.equal(broken.getItem(leadSession.STORAGE_KEY).includes("Tina"), true);
+});
+
+test("blocked storage and bad JSON do not throw", () => {
+  const denied = {
+    getItem() { throw new Error("denied"); },
+    setItem() { throw new Error("denied"); },
+    removeItem() { throw new Error("denied"); },
+  };
+  const tab = memoryStorage();
+  tab.setItem(leadSession.STORAGE_KEY, JSON.stringify({
+    v: 1,
+    captured: true,
+    firstName: "Pat",
+    deliveryFailed: true,
+  }));
+  assert.equal(leadSession.read(denied), null);
+  assert.equal(leadSession.remember(denied, { firstName: "Tina" }), null);
+  assert.equal(leadSession.load(denied, null), null);
+  const fallback = leadSession.load(denied, tab, START);
+  assert.equal(fallback.firstName, "Pat");
+  assert.equal(fallback.deliveryFailed, true);
+  assert.equal(tab.getItem(leadSession.STORAGE_KEY).includes("Pat"), true);
+
+  const kept = leadSession.persist(denied, tab, { firstName: "Sam", deliveryFailed: false }, START);
+  assert.equal(kept.firstName, "Sam");
+  assert.equal(leadSession.read(tab, START).firstName, "Sam");
+
+  const local = memoryStorage();
+  local.setItem(leadSession.STORAGE_KEY, JSON.stringify({
+    v: 1,
+    captured: true,
+    firstName: "Tina",
+    deliveryFailed: false,
+    savedAt: "not-a-time",
+  }));
+  assert.equal(leadSession.read(local, START), null);
+  assert.equal(local.getItem(leadSession.STORAGE_KEY), null);
+
+  const future = memoryStorage();
+  future.setItem(leadSession.STORAGE_KEY, JSON.stringify({
+    v: 1,
+    captured: true,
+    firstName: "Tina",
+    deliveryFailed: false,
+    savedAt: START + DAY,
+  }));
+  assert.equal(leadSession.read(future, START), null);
+
+  const skewed = memoryStorage();
+  leadSession.remember(skewed, { firstName: "Tina" }, START + 4 * 60 * 1000);
+  assert.equal(leadSession.read(skewed, START).firstName, "Tina");
+
+  const cranky = {
+    raw: JSON.stringify({
+      v: 1,
+      captured: true,
+      firstName: "Tina",
+      deliveryFailed: false,
+      savedAt: START,
+    }),
+    getItem() { return this.raw; },
+    setItem() { throw new Error("nope"); },
+    removeItem() { throw new Error("nope"); },
+  };
+  assert.equal(leadSession.read(cranky, START + leadSession.TTL_MS), null);
 });
