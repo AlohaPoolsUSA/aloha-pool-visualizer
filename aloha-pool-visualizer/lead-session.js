@@ -1,59 +1,51 @@
-// Remembers that this browser tab already sent the Yard Preview lead.
-// A later redesign regenerates the preview and does not open the form again.
-// Nothing here contacts HubSpot. The first submission still goes through
-// the embed (or the Netlify fallback) exactly once.
+// Remembers that this browser already sent the Yard Preview lead.
+// The flag stays in localStorage for 30 days, so a new tab does not open
+// the form again. A later redesign regenerates the preview and does not
+// open the form again. Nothing here contacts HubSpot.
 (function (root, factory) {
-  var api = factory();
+  var api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.AlohaLeadSession = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  var STORAGE_KEY = "aloha-yard-lead-v1";
+})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+  var shared = leadStore(root);
   var NAME_LIMIT = 80;
+
+  function leadStore(root) {
+    if (typeof module === "object" && module.exports && typeof require === "function") {
+      return require("./lead-storage.js");
+    }
+    return root && root.AlohaLeadStore;
+  }
 
   function cleanName(value) {
     if (typeof value !== "string") return "";
     return value.replace(/[<>]/g, "").trim().slice(0, NAME_LIMIT);
   }
 
-  function read(storage) {
-    if (!storage || typeof storage.getItem !== "function") return null;
-    var raw;
-    try { raw = storage.getItem(STORAGE_KEY); }
-    catch (e) { return null; }
-    if (!raw) return null;
-    try {
-      var data = JSON.parse(raw);
+  if (!shared || typeof shared.createVisitStore !== "function") {
+    throw new Error("lead-storage.js must load before lead-session.js");
+  }
+
+  var api = shared.createVisitStore({
+    key: "aloha-yard-lead-v1",
+    parse: function (data) {
       if (!data || data.v !== 1 || data.captured !== true) return null;
       return {
         captured: true,
         firstName: cleanName(data.firstName),
         deliveryFailed: data.deliveryFailed === true,
       };
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function remember(storage, record) {
-    if (!storage || typeof storage.setItem !== "function") return null;
-    var src = record || {};
-    var payload = {
-      v: 1,
-      captured: true,
-      firstName: cleanName(src.firstName),
-      deliveryFailed: src.deliveryFailed === true,
-    };
-    try {
-      storage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch (e) {
-      return null;
-    }
-    return {
-      captured: true,
-      firstName: payload.firstName,
-      deliveryFailed: payload.deliveryFailed,
-    };
-  }
+    },
+    payload: function (record, savedAt) {
+      return {
+        v: 1,
+        captured: true,
+        firstName: cleanName(record.firstName),
+        deliveryFailed: record.deliveryFailed === true,
+        savedAt: savedAt,
+      };
+    },
+  });
 
   // Called after a preview finishes. A captured lead stays captured when the
   // product, size, or add-ons change. That used to clear the lead and mount
@@ -76,10 +68,6 @@
     };
   }
 
-  return {
-    STORAGE_KEY: STORAGE_KEY,
-    read: read,
-    remember: remember,
-    gateAfterGenerate: gateAfterGenerate,
-  };
+  api.gateAfterGenerate = gateAfterGenerate;
+  return api;
 });

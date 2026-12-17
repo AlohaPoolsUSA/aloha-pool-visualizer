@@ -226,6 +226,28 @@ test("per-IP rate limit blocks the 13th request in the same minute", async () =>
   assert.equal(await tooManyRequests(store, "generate", "203.0.113.9", 12, now), false);
 });
 
+test("image saves allow 30 requests per IP per minute and block the 31st", async () => {
+  const saveSource = fs.readFileSync(path.join(root, "netlify/functions/save-yard-preview.mjs"), "utf8");
+  const declared = saveSource.match(/SAVE_REQUESTS_PER_MINUTE = (\d+)/);
+  assert.ok(declared);
+  const limit = Number(declared[1]);
+  assert.equal(limit, 30);
+  assert.ok(saveSource.includes('tooManyRequests(openYardStore(host), "save", requestIp(req), SAVE_REQUESTS_PER_MINUTE)'));
+  const platform = saveSource.match(/windowLimit:\s*(\d+)/);
+  assert.ok(platform);
+  assert.ok(Number(platform[1]) > limit);
+
+  const store = mockStore();
+  const now = Date.now();
+  const ip = "203.0.113.40";
+  for (let i = 0; i < limit; i++) {
+    assert.equal(await tooManyRequests(store, "save", ip, limit, now), false);
+  }
+  assert.equal(await tooManyRequests(store, "save", ip, limit, now), true);
+  assert.equal(await tooManyRequests(store, "save", "203.0.113.41", limit, now), false);
+  assert.equal(await tooManyRequests(store, "save", ip, limit, now + 60 * 1000), false);
+});
+
 test("image keys are unguessable and fixed length", () => {
   const key = randomKey();
   assert.equal(key.length, 43);

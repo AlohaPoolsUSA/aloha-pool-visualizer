@@ -20,6 +20,10 @@ import { confirmImage, keyAllowed, publicImageUrl, savePendingImage } from "../l
 import { toWebJpeg } from "../lib/jpeg.mjs";
 import { openYardStore } from "../lib/store.mjs";
 
+// One redesign posts open-gallery and add-design (and add-photo once).
+// 10 per minute was dropping later clicks. 30 leaves room for a fast series.
+export const SAVE_REQUESTS_PER_MINUTE = 30;
+
 async function jpegFromPayload(payload) {
   const mimeType = typeof payload.mimeType === "string" ? payload.mimeType.toLowerCase() : "";
   if (!mimeAllowed(mimeType)) return { error: generic(400, "type") };
@@ -64,7 +68,7 @@ export default async function handler(req, context) {
   // Count every request that passed the origin check, before the body is
   // validated. A store failure rejects the request instead of letting it through.
   try {
-    const limited = await tooManyRequests(openYardStore(host), "save", requestIp(req), 10);
+    const limited = await tooManyRequests(openYardStore(host), "save", requestIp(req), SAVE_REQUESTS_PER_MINUTE);
     if (limited) return json(429, { error: RATE_LIMIT_ERROR, reason: "limit" });
   } catch (err) {
     console.error("Rate limit check failed", err && err.name ? err.name : "Error");
@@ -112,9 +116,13 @@ export default async function handler(req, context) {
   }
 }
 
+// Platform backstop above the in-function limit of 30 per minute.
+// Netlify can take about 10 seconds to start returning 429, so the function
+// also counts requests itself and returns the generic limit message immediately.
+// The higher platform window leaves room for a CORS preflight on each save.
 export const config = {
   rateLimit: {
-    windowLimit: 30,
+    windowLimit: 90,
     windowSize: 60,
     aggregateBy: ["ip", "domain"],
   },

@@ -63,6 +63,7 @@ function memoryStorage() {
   return {
     getItem(key) { return items.has(key) ? items.get(key) : null; },
     setItem(key, value) { items.set(key, String(value)); },
+    removeItem(key) { items.delete(key); },
   };
 }
 
@@ -160,4 +161,48 @@ test("the browser remembers one gallery address for the visit", () => {
   assert.ok(publish.includes("add-design"));
   assert.ok(publish.includes("add-photo"));
   assert.equal(html.includes("confirmPreviewImage"), false);
+});
+
+test("a gallery address lasts 30 days, survives a new tab, and then starts fresh", () => {
+  const start = 1_700_000_000_000;
+  const local = memoryStorage();
+  const tab = memoryStorage();
+  const key = "c".repeat(43);
+  const url = `https://alohapoolsusa.netlify.app/yard-gallery/${key}`;
+  const legacy = JSON.stringify({ v: 1, key, url });
+  tab.setItem(leadGallery.STORAGE_KEY, legacy);
+
+  const migrated = leadGallery.load(local, tab, start);
+  assert.equal(migrated.key, key);
+  assert.equal(migrated.url, url);
+  assert.equal(migrated.savedAt, start);
+  assert.equal(tab.getItem(leadGallery.STORAGE_KEY), null);
+  assert.equal(leadGallery.read(local, start + leadGallery.TTL_MS - 1).url, url);
+
+  const again = leadGallery.persist(local, tab, { key, url }, start + 20 * DAY);
+  assert.equal(again.savedAt, start);
+  assert.equal(leadGallery.read(local, start + leadGallery.TTL_MS), null);
+  assert.equal(local.getItem(leadGallery.STORAGE_KEY), null);
+
+  const fresh = leadGallery.persist(local, null, { key, url }, start + leadGallery.TTL_MS + 5);
+  assert.equal(fresh.savedAt, start + leadGallery.TTL_MS + 5);
+
+  const denied = {
+    getItem() { throw new Error("denied"); },
+    setItem() { throw new Error("denied"); },
+    removeItem() { throw new Error("denied"); },
+  };
+  assert.equal(leadGallery.persist(denied, null, { key, url }, start), null);
+  assert.equal(leadGallery.load(denied, null, start), null);
+  const fallback = memoryStorage();
+  const kept = leadGallery.persist(denied, fallback, { key, url }, start);
+  assert.equal(kept.key, key);
+  assert.equal(leadGallery.load(denied, fallback, start).url, url);
+
+  const junk = memoryStorage();
+  junk.setItem(leadGallery.STORAGE_KEY, "{");
+  assert.equal(leadGallery.read(junk, start), null);
+  assert.equal(leadGallery.persist(local, null, { key: "short", url }, start), null);
+  assert.equal(leadGallery.persist(junk, null, { key, url: "https://evil.example/yard-gallery/" + key }, start), null);
+  assert.equal(junk.getItem(leadGallery.VISIT_KEY), null);
 });

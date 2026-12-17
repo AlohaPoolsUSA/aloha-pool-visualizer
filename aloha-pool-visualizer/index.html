@@ -183,6 +183,7 @@
   <input type="text" name="bot-field" />
 </form>
 <script src="lead-fields.js"></script>
+<script src="lead-storage.js"></script>
 <script src="lead-session.js"></script>
 <script src="lead-gallery.js"></script>
 <script type="text/babel" data-presets="react">
@@ -750,10 +751,23 @@ function compressDataUrlForUpload(dataUrl) {
 
 let galleryPhotoSent = "";
 
+// localStorage keeps the visit for 30 days. sessionStorage is only the
+// previous version's tab value, copied over once, and the fallback when
+// localStorage is blocked (private browsing).
+function browserStorage(name) {
+  try {
+    var area = window[name];
+    if (!area || typeof area.getItem !== "function" || typeof area.setItem !== "function") return null;
+    return area;
+  } catch (e) {
+    return null;
+  }
+}
+
 function readStoredGallery() {
   try {
-    if (!window.AlohaLeadGallery || typeof window.AlohaLeadGallery.read !== "function") return null;
-    return window.AlohaLeadGallery.read(window.sessionStorage);
+    if (!window.AlohaLeadGallery || typeof window.AlohaLeadGallery.load !== "function") return null;
+    return window.AlohaLeadGallery.load(browserStorage("localStorage"), browserStorage("sessionStorage"));
   } catch (e) {
     return null;
   }
@@ -761,8 +775,8 @@ function readStoredGallery() {
 
 function rememberStoredGallery(record) {
   try {
-    if (!window.AlohaLeadGallery || typeof window.AlohaLeadGallery.remember !== "function") return;
-    window.AlohaLeadGallery.remember(window.sessionStorage, record);
+    if (!window.AlohaLeadGallery || typeof window.AlohaLeadGallery.persist !== "function") return;
+    window.AlohaLeadGallery.persist(browserStorage("localStorage"), browserStorage("sessionStorage"), record);
   } catch (e) {}
 }
 
@@ -836,8 +850,8 @@ function leadFormUrl(selection, failed) {
 
 function readStoredLead() {
   try {
-    if (!window.AlohaLeadSession || typeof window.AlohaLeadSession.read !== "function") return null;
-    return window.AlohaLeadSession.read(window.sessionStorage);
+    if (!window.AlohaLeadSession || typeof window.AlohaLeadSession.load !== "function") return null;
+    return window.AlohaLeadSession.load(browserStorage("localStorage"), browserStorage("sessionStorage"));
   } catch (e) {
     return null;
   }
@@ -845,8 +859,8 @@ function readStoredLead() {
 
 function rememberStoredLead(firstName, deliveryFailed) {
   try {
-    if (!window.AlohaLeadSession || typeof window.AlohaLeadSession.remember !== "function") return;
-    window.AlohaLeadSession.remember(window.sessionStorage, {
+    if (!window.AlohaLeadSession || typeof window.AlohaLeadSession.persist !== "function") return;
+    window.AlohaLeadSession.persist(browserStorage("localStorage"), browserStorage("sessionStorage"), {
       firstName: firstName || "",
       deliveryFailed: !!deliveryFailed,
     });
@@ -1758,7 +1772,7 @@ Match the existing lighting, camera angle, and perspective of the original photo
 
     setProcessing(false);
     setPreviewRetrying(false);
-    // One lead per browser tab. Changing the product used to clear this and
+    // One lead per browser for 30 days. Changing the product used to clear this and
     // mount a new HubSpot form, which asked for reCAPTCHA again. A redesign
     // only regenerates the preview and adds that image to the visit gallery.
     const savedLead = readStoredLead();
